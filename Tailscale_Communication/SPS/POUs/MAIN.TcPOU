@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="MAIN" Id="{0f060774-5c31-44d9-9891-c75cd121fd34}">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	fbMesh			: FB_TailscaleMesh;
+	stConfig		: ST_TailscaleConfig;
+	stMyData		: ST_PlcSignals;			(* Eigene Signale die gesendet werden *)
+	aRemote			: ARRAY[1..GVL_TailscaleConst.cMAX_PLCS] OF ST_PlcSignals;
+	stStatus		: ST_TailscaleStatus;
+	bEnable			: BOOL := TRUE;
+	bInit			: BOOL := TRUE;
+
+	(* Beispielvariablen fuer eigene Logik *)
+	bStartAnlage	: BOOL := TRUE;
+	nZaehler		: INT;
+	bRemote2Freigabe: BOOL;
+	nRemote3Wert	: INT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[(* ===================================================================
+   EINMALIGE KONFIGURATION
+   Hier die Tailscale-IP-Adressen und die lokale SPS-ID eintragen.
+   Fuer SPS 2 bzw. 3: nur stConfig.nLocalId aendern (auf 2 bzw. 3).
+   =================================================================== *)
+IF bInit THEN
+	bInit := FALSE;
+
+	stConfig.nLocalId		:= 1;				(* Diese SPS ist Nr. 1 *)
+	stConfig.tSendInterval	:= T#200ms;			(* Sendeintervall *)
+	stConfig.tPeerTimeout	:= T#3s;			(* Timeout bis "offline" *)
+	stConfig.sLocalBindIp	:= '0.0.0.0';		(* Lauscht auf allen Adaptern *)
+
+	(* --- SPS 1 (diese SPS) --- *)
+	stConfig.aPeers[1].bEnabled	:= TRUE;
+	stConfig.aPeers[1].sIpAddr	:= '100.64.0.1';	(* Tailscale-IP SPS 1 *)
+	stConfig.aPeers[1].nTcpPort	:= 5000;
+
+	(* --- SPS 2 --- *)
+	stConfig.aPeers[2].bEnabled	:= TRUE;
+	stConfig.aPeers[2].sIpAddr	:= '100.64.0.2';	(* Tailscale-IP SPS 2 *)
+	stConfig.aPeers[2].nTcpPort	:= 5000;
+
+	(* --- SPS 3 --- *)
+	stConfig.aPeers[3].bEnabled	:= TRUE;
+	stConfig.aPeers[3].sIpAddr	:= '100.64.0.3';	(* Tailscale-IP SPS 3 *)
+	stConfig.aPeers[3].nTcpPort	:= 5000;
+END_IF
+
+(* ===================================================================
+   EIGENE SIGNALE SETZEN
+   Eigene Signale in stMyData schreiben -> werden zyklisch gesendet.
+   =================================================================== *)
+nZaehler := nZaehler + 1;
+stMyData.aBool[0] := bStartAnlage;
+stMyData.aInt[0]  := nZaehler;
+
+(* ===================================================================
+   FUNKTIONSBAUSTEIN ZYKLISCH AUFRUFEN
+   =================================================================== *)
+fbMesh(
+	bEnable        := bEnable,
+	stConfig       := stConfig,
+	stLocalSignals := stMyData,
+	stStatus       => stStatus,
+	aRemoteSignals => aRemote
+);
+
+(* ===================================================================
+   REMOTE-SIGNALE SICHER AUSLESEN (nur wenn Peer online ist!)
+   =================================================================== *)
+IF stStatus.bReady AND NOT stStatus.bAnyError THEN
+	(* Kommunikation laeuft fehlerfrei *)
+END_IF
+
+IF stStatus.aPeer[2].bOnline THEN
+	bRemote2Freigabe := aRemote[2].aBool[0];
+ELSE
+	bRemote2Freigabe := FALSE;	(* Fallback bei Verbindungsabbruch *)
+END_IF
+
+IF stStatus.aPeer[3].bOnline THEN
+	nRemote3Wert := aRemote[3].aInt[0];
+ELSE
+	nRemote3Wert := 0;			(* Fallback bei Verbindungsabbruch *)
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

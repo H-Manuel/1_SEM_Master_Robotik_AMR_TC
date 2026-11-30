@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_PeerConfig" Id="{a1b2c3d4-1104-4a00-8000-000000000004}">
+    <Declaration><![CDATA[TYPE ST_PeerConfig :
+STRUCT
+	bEnabled	: BOOL := TRUE;			(* TRUE = Teilnehmer aktiv *)
+	sIpAddr		: T_IPv4Addr := '';		(* Tailscale IPv4-Adresse, z.B. '100.64.0.1' *)
+	nTcpPort	: UDINT := 5000;		(* TCP-Listener-Port dieses Teilnehmers *)
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

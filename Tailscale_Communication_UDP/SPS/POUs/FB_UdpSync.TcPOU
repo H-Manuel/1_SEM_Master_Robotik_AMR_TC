@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_UdpSync" Id="{b1c2d3e4-2001-4a00-8000-000000000002}">
+    <Declaration><![CDATA[(* ============================================================================
+   FB_UdpSync
+   Synchronisiert GVL_Sync.aBool und GVL_Sync.aInt zyklisch per UDP-Unicast
+   zwischen den 3 SPSen ueber Tailscale.
+   ============================================================================ *)
+FUNCTION_BLOCK FB_UdpSync
+VAR_INPUT
+	bEnable			: BOOL := TRUE;
+	tSendInterval	: TIME := T#200ms;
+	tPeerTimeout	: TIME := T#3s;
+END_VAR
+VAR_OUTPUT
+	bReady			: BOOL;
+	bError			: BOOL;
+	nErrId			: UDINT;
+END_VAR
+VAR CONSTANT
+	cMAGIC			: UDINT := 16#55445031;	(* 'UDP1' *)
+	cPKT_SIZE		: UDINT := 70;			(* 4B Magic + 2B SenderId + 32B Bool + 32B Int *)
+END_VAR
+VAR
+	nState			: UINT;
+	nRxState		: UINT;
+	nTxState		: UINT;
+	nTxPeer			: UINT;
+
+	fbCreate		: FB_SocketUdpCreate;
+	fbSend			: FB_SocketUdpSendTo;
+	fbRecv			: FB_SocketUdpReceiveFrom;
+	fbClose			: FB_SocketClose;
+	hSocket			: T_HSOCKET;
+
+	tonSend			: TON;
+	tonRetry		: TON;
+	atonTmo			: ARRAY[1..GVL_Sync.cMAX_PLCS] OF TON;
+
+	aTxBuf			: ARRAY[0..cPKT_SIZE - 1] OF BYTE;
+	aRxBuf			: ARRAY[0..cPKT_SIZE - 1] OF BYTE;
+
+	nMagic			: UDINT;
+	nSenderId		: UINT;
+	i				: UINT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[(* --- Deaktiviert: Socket schliessen --- *)
+IF NOT bEnable THEN
+	IF nState > 0 AND nState < 80 THEN
+		nState := 80;
+	ELSIF nState = 0 THEN
+		bReady := FALSE;
+		RETURN;
+	END_IF
+END_IF
+
+CASE nState OF
+
+0: (* === IDLE === *)
+	bReady := FALSE;
+	FOR i := 1 TO GVL_Sync.cMAX_PLCS DO
+		GVL_Sync.abOnline[i] := FALSE;
+		atonTmo[i](IN := FALSE);
+	END_FOR
+	IF bEnable AND GVL_Sync.nLocalId >= 1 AND GVL_Sync.nLocalId <= GVL_Sync.cMAX_PLCS THEN
+		nState := 10;
+	END_IF
+
+10: (* === UDP-SOCKET ERSTELLEN === *)
+	fbCreate(
+		sSrvNetId  := '',
+		sLocalHost := '0.0.0.0',
+		nLocalPort := GVL_Sync.cUDP_PORT,
+		bExecute   := TRUE,
+		tTimeout   := T#5s
+	);
+	nState := 15;
+
+15: (* === WARTE AUF SOCKET === *)
+	fbCreate(bExecute := FALSE);
+	IF NOT fbCreate.bBusy THEN
+		IF NOT fbCreate.bError THEN
+			hSocket := fbCreate.hSocket;
+			bReady := TRUE;
+			bError := FALSE;
+			nErrId := 0;
+			nRxState := 0;
+			nTxState := 0;
+			tonSend(IN := FALSE);
+			nState := 20;
+		ELSE
+			bError := TRUE;
+			nErrId := fbCreate.nErrId;
+			tonRetry(IN := FALSE);
+			nState := 18;
+		END_IF
+	END_IF
+
+18: (* === RETRY NACH FEHLER === *)
+	tonRetry(IN := TRUE, PT := T#2s);
+	IF tonRetry.Q THEN
+		tonRetry(IN := FALSE);
+		nState := 10;
+	END_IF
+
+20: (* === BETRIEB: EMPFANGEN + SENDEN + TIMEOUT === *)
+
+	(* --- 1) UDP empfangen --- *)
+	CASE nRxState OF
+	0:
+		fbRecv(
+			sSrvNetId := '',
+			hSocket   := hSocket,
+			cbLen     := cPKT_SIZE,
+			pDest     := ADR(aRxBuf[0]),
+			bExecute  := TRUE,
+			tTimeout  := T#1s
+		);
+		nRxState := 1;
+	1:
+		fbRecv(bExecute := FALSE);
+		IF NOT fbRecv.bBusy THEN
+			IF NOT fbRecv.bError AND fbRecv.nRecBytes = cPKT_SIZE THEN
+				MEMCPY(ADR(nMagic), ADR(aRxBuf[0]), 4);
+				MEMCPY(ADR(nSenderId), ADR(aRxBuf[4]), 2);
+				IF nMagic = cMAGIC
+				   AND nSenderId >= 1
+				   AND nSenderId <= GVL_Sync.cMAX_PLCS
+				   AND nSenderId <> GVL_Sync.nLocalId THEN
+					MEMCPY(ADR(GVL_Sync.aBool[nSenderId, 0]), ADR(aRxBuf[6]), 32);
+					MEMCPY(ADR(GVL_Sync.aInt[nSenderId, 0]), ADR(aRxBuf[38]), 32);
+					GVL_Sync.abOnline[nSenderId] := TRUE;
+					atonTmo[nSenderId](IN := FALSE);
+				END_IF
+			END_IF
+			nRxState := 0;
+		END_IF
+	END_CASE
+
+	(* --- 2) UDP zyklisch an die anderen Peers senden --- *)
+	CASE nTxState OF
+	0:
+		tonSend(IN := TRUE, PT := tSendInterval);
+		IF tonSend.Q THEN
+			tonSend(IN := FALSE);
+			nMagic := cMAGIC;
+			MEMCPY(ADR(aTxBuf[0]), ADR(nMagic), 4);
+			MEMCPY(ADR(aTxBuf[4]), ADR(GVL_Sync.nLocalId), 2);
+			MEMCPY(ADR(aTxBuf[6]), ADR(GVL_Sync.aBool[GVL_Sync.nLocalId, 0]), 32);
+			MEMCPY(ADR(aTxBuf[38]), ADR(GVL_Sync.aInt[GVL_Sync.nLocalId, 0]), 32);
+			nTxPeer := 1;
+			nTxState := 10;
+		END_IF
+	10:
+		IF nTxPeer > GVL_Sync.cMAX_PLCS THEN
+			nTxState := 0;
+		ELSIF nTxPeer = GVL_Sync.nLocalId OR GVL_Sync.aPeerIp[nTxPeer] = '' THEN
+			nTxPeer := nTxPeer + 1;
+		ELSE
+			fbSend(
+				sSrvNetId   := '',
+				hSocket     := hSocket,
+				sRemoteHost := GVL_Sync.aPeerIp[nTxPeer],
+				nRemotePort := GVL_Sync.cUDP_PORT,
+				cbLen       := cPKT_SIZE,
+				pSrc        := ADR(aTxBuf[0]),
+				bExecute    := TRUE,
+				tTimeout    := T#1s
+			);
+			nTxState := 15;
+		END_IF
+	15:
+		fbSend(bExecute := FALSE);
+		IF NOT fbSend.bBusy THEN
+			nTxPeer := nTxPeer + 1;
+			nTxState := 10;
+		END_IF
+	END_CASE
+
+	(* --- 3) Timeout-Ueberwachung --- *)
+	FOR i := 1 TO GVL_Sync.cMAX_PLCS DO
+		IF i <> GVL_Sync.nLocalId THEN
+			atonTmo[i](IN := TRUE, PT := tPeerTimeout);
+			IF atonTmo[i].Q THEN
+				GVL_Sync.abOnline[i] := FALSE;
+			END_IF
+		END_IF
+	END_FOR
+
+80: (* === SOCKET SCHLIESSEN === *)
+	bReady := FALSE;
+	fbClose(sSrvNetId := '', hSocket := hSocket, bExecute := TRUE, tTimeout := T#2s);
+	nState := 85;
+
+85: (* === WARTE AUF SCHLIESSEN === *)
+	fbClose(bExecute := FALSE);
+	IF NOT fbClose.bBusy THEN
+		nState := 0;
+	END_IF
+
+END_CASE]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

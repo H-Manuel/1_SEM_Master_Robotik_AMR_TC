@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="MAIN" Id="{7a4f2924-7966-42eb-9851-074121bd2e34}">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	fbSync			: FB_UdpSync;
+	bStartAnlage	: BOOL := TRUE;
+	nZaehler		: INT;
+	bRemote2Freigabe: BOOL;
+	nRemote3Wert	: INT;
+END_VAR
+]]>
+    </Declaration>
+    <Implementation>
+      <ST><![CDATA[(* ===================================================================
+   1. EIGENE SIGNALE IN GVL_Sync SCHREIBEN
+      Wichtig: Jede SPS beschreibt nur ihren eigenen Slot [GVL_Sync.nLocalId]!
+      Fuer SPS 2 / SPS 3 nur GVL_Sync.nLocalId in GVL_Sync auf 2 bzw. 3 setzen.
+   =================================================================== *)
+nZaehler := nZaehler + 1;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 0] := bStartAnlage;
+GVL_Sync.aInt[GVL_Sync.nLocalId, 0]  := nZaehler;
+
+(* ===================================================================
+   2. EINZIGER FB FUER DEN UDP-ABGLEICH
+   =================================================================== *)
+fbSync(
+	bEnable       := TRUE,
+	tSendInterval := T#200ms,
+	tPeerTimeout  := T#3s
+);
+
+(* ===================================================================
+   3. REMOTE-SIGNALE AUS GVL_Sync LESEN (mit Online-Pruefung)
+   =================================================================== *)
+IF GVL_Sync.abOnline[2] THEN
+	bRemote2Freigabe := GVL_Sync.aBool[2, 0];
+ELSE
+	bRemote2Freigabe := FALSE;
+END_IF
+
+IF GVL_Sync.abOnline[3] THEN
+	nRemote3Wert := GVL_Sync.aInt[3, 0];
+ELSE
+	nRemote3Wert := 0;
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TailscaleMesh" Id="{a1b2c3d4-2002-4a00-8000-000000000011}">
+    <Declaration><![CDATA[(* ============================================================================
+   FB_TailscaleMesh
+   Haupt-Funktionsbaustein fuer drahtlose SPS-Kommunikation ueber Tailscale.
+   Verwaltet TCP-Server (Listener + Accept + Receive) und TCP-Clients
+   (je ein FB_TcpTxPeer pro Remote-SPS). Sendet/empfaengt ST_WireFrame-Pakete.
+   
+   Auf jeder der 3 SPSen wird derselbe FB instanziiert; nur stConfig.nLocalId
+   und die Peer-IP-Adressen unterscheiden sich.
+   ============================================================================ *)
+FUNCTION_BLOCK FB_TailscaleMesh
+VAR_INPUT
+	bEnable			: BOOL;
+END_VAR
+VAR_IN_OUT
+	stConfig		: ST_TailscaleConfig;
+	stLocalSignals	: ST_PlcSignals;
+END_VAR
+VAR_OUTPUT
+	stStatus		: ST_TailscaleStatus;
+	aRemoteSignals	: ARRAY[1..GVL_TailscaleConst.cMAX_PLCS] OF ST_PlcSignals;
+END_VAR
+VAR
+	(* Server-Seite *)
+	nSrvState		: UINT;
+	fbListen		: FB_SocketListen;
+	fbAccept		: FB_SocketAccept;
+	fbListClose		: FB_SocketClose;
+	hListener		: T_HSOCKET;
+
+	(* RX-Slots fuer eingehende Verbindungen *)
+	aSlot			: ARRAY[1..GVL_TailscaleConst.cMAX_RX_SLOTS] OF ST_TcpRxSlot;
+	afbRecv			: ARRAY[1..GVL_TailscaleConst.cMAX_RX_SLOTS] OF FB_SocketReceive;
+	afbSlotCl		: ARRAY[1..GVL_TailscaleConst.cMAX_RX_SLOTS] OF FB_SocketClose;
+
+	(* TX-Peers: je einer pro Remote-SPS *)
+	afbTx			: ARRAY[1..GVL_TailscaleConst.cMAX_PLCS] OF FB_TcpTxPeer;
+	stTxFrame		: ST_WireFrame;
+	nSeq			: UDINT;
+
+	(* Peer-Timeout-Timer *)
+	atonTmo			: ARRAY[1..GVL_TailscaleConst.cMAX_PLCS] OF TON;
+
+	(* Accept-Polling *)
+	tonAcc			: TON;
+	nAccSt			: UINT;
+
+	(* Hilfsvariablen *)
+	i				: UINT;
+	nFree			: UINT;
+	stRxFrm			: ST_WireFrame;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[(* ================================================================
+   GLOBALE STEUERUNG: bEnable-Flanke → Schliessvorgang einleiten
+   ================================================================ *)
+IF NOT bEnable AND nSrvState > 0 AND (nSrvState < 80 OR nSrvState >= 100) THEN
+	nSrvState := 80;
+END_IF
+IF NOT bEnable AND nSrvState = 0 THEN
+	RETURN;
+END_IF
+
+(* ================================================================
+   HAUPT-ZUSTANDSMASCHINE
+   ================================================================ *)
+CASE nSrvState OF
+
+(* ----------------------------------------------------------------
+   0: INIT
+   ---------------------------------------------------------------- *)
+0:
+	stStatus.bReady := FALSE;
+	stStatus.bAnyError := FALSE;
+	stTxFrame.nMagicStart := GVL_TailscaleConst.cPROTO_MAGIC_START;
+	stTxFrame.nVersion := GVL_TailscaleConst.cPROTO_VERSION;
+	stTxFrame.nSenderId := stConfig.nLocalId;
+	stTxFrame.nMagicEnd := GVL_TailscaleConst.cPROTO_MAGIC_END;
+	nSeq := 0;
+	FOR i := 1 TO GVL_TailscaleConst.cMAX_RX_SLOTS DO
+		aSlot[i].bActive := FALSE;
+		aSlot[i].eState := 0;
+		aSlot[i].nRxBufLen := 0;
+	END_FOR
+	FOR i := 1 TO GVL_TailscaleConst.cMAX_PLCS DO
+		stStatus.aPeer[i].bOnline := FALSE;
+		stStatus.aPeer[i].bTimeout := FALSE;
+		atonTmo[i](IN := FALSE);
+	END_FOR
+	IF bEnable THEN
+		nSrvState := 10;
+	END_IF
+
+(* ----------------------------------------------------------------
+   10/15: LISTENER STARTEN
+   ---------------------------------------------------------------- *)
+10:
+	fbListen(sSrvNetId := '', sLocalHost := stConfig.sLocalBindIp,
+	         nLocalPort := stConfig.aPeers[stConfig.nLocalId].nTcpPort,
+	         bExecute := TRUE, tTimeout := T#5s);
+	nSrvState := 15;
+
+15:
+	fbListen(bExecute := FALSE);
+	IF NOT fbListen.bBusy THEN
+		IF NOT fbListen.bError THEN
+			hListener := fbListen.hListener;
+			stStatus.bReady := TRUE;
+			stStatus.nListenErrId := 0;
+			tonAcc(IN := FALSE);
+			nAccSt := 0;
+			nSrvState := 20;
+		ELSE
+			stStatus.nListenErrId := fbListen.nErrId;
+			stStatus.bAnyError := TRUE;
+			nSrvState := 100;
+		END_IF
+	END_IF
+
+(* ----------------------------------------------------------------
+   20: BETRIEB — Accept + Receive + Send + Timeout
+   ---------------------------------------------------------------- *)
+20:
+	(* ========== ACCEPT-POLLING ========== *)
+	CASE nAccSt OF
+	0: (* Intervall abwarten *)
+		tonAcc(IN := TRUE, PT := T#500ms);
+		IF tonAcc.Q THEN
+			tonAcc(IN := FALSE);
+			nAccSt := 1;
+		END_IF
+	1: (* Accept triggern *)
+		fbAccept(sSrvNetId := '', hListener := hListener,
+		         bExecute := TRUE, tTimeout := T#2s);
+		nAccSt := 2;
+	2: (* Warte auf Accept *)
+		fbAccept(bExecute := FALSE);
+		IF NOT fbAccept.bBusy THEN
+			IF fbAccept.bAccepted THEN
+				nFree := 0;
+				FOR i := 1 TO GVL_TailscaleConst.cMAX_RX_SLOTS DO
+					IF NOT aSlot[i].bActive THEN
+						nFree := i;
+						EXIT;
+					END_IF
+				END_FOR
+				IF nFree > 0 THEN
+					aSlot[nFree].bActive := TRUE;
+					aSlot[nFree].hSocket := fbAccept.hSocket;
+					aSlot[nFree].eState := 1;
+					aSlot[nFree].nRxBufLen := 0;
+				ELSE
+					(* Kein freier Slot → sofort schliessen *)
+					afbSlotCl[1](sSrvNetId := '', hSocket := fbAccept.hSocket,
+					             bExecute := TRUE, tTimeout := T#1s);
+				END_IF
+			END_IF
+			nAccSt := 0;
+		END_IF
+	END_CASE
+
+	(* ========== EMPFANG PRO RX-SLOT ========== *)
+	FOR i := 1 TO GVL_TailscaleConst.cMAX_RX_SLOTS DO
+		IF aSlot[i].bActive THEN
+			CASE aSlot[i].eState OF
+
+			1: (* Empfang triggern *)
+				IF aSlot[i].nRxBufLen >= GVL_TailscaleConst.cRX_BUF_SIZE THEN
+					(* Buffer voll ohne gueltigen Frame → korrumpiert *)
+					aSlot[i].nRxBufLen := 0;
+					aSlot[i].eState := 3;
+				ELSE
+					afbRecv[i](sSrvNetId := '', hSocket := aSlot[i].hSocket,
+					           cbLen := GVL_TailscaleConst.cRX_BUF_SIZE - aSlot[i].nRxBufLen,
+					           pDest := ADR(aSlot[i].aRxBuf[aSlot[i].nRxBufLen]),
+					           bExecute := TRUE, tTimeout := T#1s);
+					aSlot[i].eState := 2;
+				END_IF
+
+			2: (* Warte auf Empfang *)
+				afbRecv[i](bExecute := FALSE);
+				IF NOT afbRecv[i].bBusy THEN
+					IF NOT afbRecv[i].bError THEN
+						IF afbRecv[i].nRecBytes > 0 THEN
+							aSlot[i].nRxBufLen := aSlot[i].nRxBufLen + afbRecv[i].nRecBytes;
+
+							(* --- Frames parsen --- *)
+							WHILE aSlot[i].nRxBufLen >= SIZEOF(ST_WireFrame) DO
+								MEMCPY(ADR(stRxFrm), ADR(aSlot[i].aRxBuf[0]), SIZEOF(ST_WireFrame));
+
+								IF stRxFrm.nMagicStart = GVL_TailscaleConst.cPROTO_MAGIC_START
+								   AND stRxFrm.nMagicEnd = GVL_TailscaleConst.cPROTO_MAGIC_END
+								   AND stRxFrm.nSenderId >= 1
+								   AND stRxFrm.nSenderId <= GVL_TailscaleConst.cMAX_PLCS THEN
+									(* Gueltiger Frame → Daten uebernehmen *)
+									aRemoteSignals[stRxFrm.nSenderId] := stRxFrm.stSignals;
+									stStatus.aPeer[stRxFrm.nSenderId].nLastSeq := stRxFrm.nSeq;
+									stStatus.aPeer[stRxFrm.nSenderId].nRxCount :=
+										stStatus.aPeer[stRxFrm.nSenderId].nRxCount + 1;
+									stStatus.aPeer[stRxFrm.nSenderId].bOnline := TRUE;
+									stStatus.aPeer[stRxFrm.nSenderId].bTimeout := FALSE;
+									atonTmo[stRxFrm.nSenderId](IN := FALSE);
+								ELSE
+									(* Ungueltiger Frame → Verbindung schliessen *)
+									aSlot[i].nRxBufLen := 0;
+									aSlot[i].eState := 3;
+									EXIT;
+								END_IF
+
+								(* Buffer verschieben *)
+								IF aSlot[i].nRxBufLen > SIZEOF(ST_WireFrame) THEN
+									MEMCPY(ADR(aSlot[i].aRxBuf[0]),
+									       ADR(aSlot[i].aRxBuf[SIZEOF(ST_WireFrame)]),
+									       aSlot[i].nRxBufLen - SIZEOF(ST_WireFrame));
+								END_IF
+								aSlot[i].nRxBufLen := aSlot[i].nRxBufLen - SIZEOF(ST_WireFrame);
+							END_WHILE
+						END_IF
+						IF aSlot[i].eState = 2 THEN
+							aSlot[i].eState := 1; (* Naechsten Empfang starten *)
+						END_IF
+					ELSE
+						(* TCP-Fehler → Slot schliessen *)
+						aSlot[i].eState := 3;
+					END_IF
+				END_IF
+
+			3: (* Slot schliessen *)
+				afbSlotCl[i](sSrvNetId := '', hSocket := aSlot[i].hSocket,
+				             bExecute := TRUE, tTimeout := T#2s);
+				aSlot[i].eState := 4;
+
+			4: (* Warte auf Schliessen *)
+				afbSlotCl[i](bExecute := FALSE);
+				IF NOT afbSlotCl[i].bBusy THEN
+					aSlot[i].bActive := FALSE;
+					aSlot[i].eState := 0;
+					aSlot[i].nRxBufLen := 0;
+				END_IF
+
+			END_CASE
+		END_IF
+	END_FOR
+
+	(* ========== SENDEFRAME AKTUALISIEREN ========== *)
+	nSeq := nSeq + 1;
+	stTxFrame.nSeq := nSeq;
+	stTxFrame.nSenderId := stConfig.nLocalId;
+	stTxFrame.stSignals := stLocalSignals;
+
+	(* ========== TX-PEERS AUFRUFEN ========== *)
+	FOR i := 1 TO GVL_TailscaleConst.cMAX_PLCS DO
+		afbTx[i](
+			bEnable    := bEnable AND (i <> stConfig.nLocalId) AND stConfig.aPeers[i].bEnabled,
+			sRemoteHost := stConfig.aPeers[i].sIpAddr,
+			nRemotePort := stConfig.aPeers[i].nTcpPort,
+			tInterval  := stConfig.tSendInterval,
+			stFrame    := stTxFrame
+		);
+		stStatus.aPeer[i].bConnected := afbTx[i].bConnected;
+		IF afbTx[i].bError THEN
+			stStatus.aPeer[i].bError := TRUE;
+			stStatus.aPeer[i].nErrId := afbTx[i].nErrId;
+		END_IF
+		stStatus.aPeer[i].nTxCount := afbTx[i].nTxCount;
+	END_FOR
+
+	(* ========== TIMEOUT-UEBERWACHUNG ========== *)
+	stStatus.nOnlinePeers := 0;
+	stStatus.bAnyError := (stStatus.nListenErrId <> 0);
+	FOR i := 1 TO GVL_TailscaleConst.cMAX_PLCS DO
+		IF i <> stConfig.nLocalId AND stConfig.aPeers[i].bEnabled THEN
+			atonTmo[i](IN := TRUE, PT := stConfig.tPeerTimeout);
+			IF atonTmo[i].Q THEN
+				stStatus.aPeer[i].bOnline := FALSE;
+				stStatus.aPeer[i].bTimeout := TRUE;
+			END_IF
+			IF stStatus.aPeer[i].bOnline THEN
+				stStatus.nOnlinePeers := stStatus.nOnlinePeers + 1;
+			END_IF
+			IF stStatus.aPeer[i].bError THEN
+				stStatus.bAnyError := TRUE;
+			END_IF
+		END_IF
+	END_FOR
+
+(* ----------------------------------------------------------------
+   80/85: ALLES SCHLIESSEN
+   ---------------------------------------------------------------- *)
+80:
+	stStatus.bReady := FALSE;
+	(* TX-Peers deaktivieren *)
+	FOR i := 1 TO GVL_TailscaleConst.cMAX_PLCS DO
+		afbTx[i](bEnable := FALSE, stFrame := stTxFrame);
+	END_FOR
+	(* Aktive RX-Slots schliessen *)
+	FOR i := 1 TO GVL_TailscaleConst.cMAX_RX_SLOTS DO
+		IF aSlot[i].bActive THEN
+			afbSlotCl[i](sSrvNetId := '', hSocket := aSlot[i].hSocket,
+			             bExecute := TRUE, tTimeout := T#1s);
+			aSlot[i].bActive := FALSE;
+			aSlot[i].eState := 0;
+		END_IF
+	END_FOR
+	(* Listener schliessen *)
+	fbListClose(sSrvNetId := '', hSocket := hListener,
+	            bExecute := TRUE, tTimeout := T#2s);
+	nSrvState := 85;
+
+85:
+	fbListClose(bExecute := FALSE);
+	(* TX-Peers weiter aufrufen damit sie sauber herunterfahren *)
+	FOR i := 1 TO GVL_TailscaleConst.cMAX_PLCS DO
+		afbTx[i](bEnable := FALSE, stFrame := stTxFrame);
+	END_FOR
+	(* RX-Slot-Close weiter aufrufen *)
+	FOR i := 1 TO GVL_TailscaleConst.cMAX_RX_SLOTS DO
+		afbSlotCl[i](bExecute := FALSE);
+	END_FOR
+	IF NOT fbListClose.bBusy THEN
+		nSrvState := 0;
+	END_IF
+
+(* ----------------------------------------------------------------
+   100: FEHLER (Listener konnte nicht gestartet werden)
+   ---------------------------------------------------------------- *)
+100:
+	stStatus.bAnyError := TRUE;
+	stStatus.bReady := FALSE;
+
+END_CASE]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

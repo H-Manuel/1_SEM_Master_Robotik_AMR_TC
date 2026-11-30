@@ -1,0 +1,28 @@
+# TwinCAT 3 Build & Cache Folders
+_Boot/
+_CompileInfo/
+_Libraries/
+
+# TwinCAT 3 Temporary, Lock & Backup Files
+*.bak
+*.tsproj.bak
+*.~u
+*~u
+*.orig
+*.compileinfo
+LineIDs.dbg
+*.LineIDs.dbg
+*.tpy
+*.tpzip
+
+# Visual Studio / TcXaeShell User & IDE Files
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# Build Outputs
+[Bb]in/
+[Oo]bj/

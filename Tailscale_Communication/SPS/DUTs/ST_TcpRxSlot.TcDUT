@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_TcpRxSlot" Id="{a1b2c3d4-1108-4a00-8000-000000000008}">
+    <Declaration><![CDATA[TYPE ST_TcpRxSlot :
+STRUCT
+	bActive		: BOOL;
+	eState		: UINT;		(* 0=Idle, 1=Receiving, 2=Closing *)
+	hSocket		: T_HSOCKET;
+	nRxBufLen	: UDINT;
+	aRxBuf		: ARRAY[0..GVL_TailscaleConst.cRX_BUF_SIZE - 1] OF BYTE;
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

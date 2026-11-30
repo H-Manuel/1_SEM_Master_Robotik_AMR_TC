@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_TailscaleConfig" Id="{a1b2c3d4-1105-4a00-8000-000000000005}">
+    <Declaration><![CDATA[TYPE ST_TailscaleConfig :
+STRUCT
+	nLocalId		: UINT := 1;				(* Eigene SPS-ID: 1, 2 oder 3 *)
+	tSendInterval	: TIME := T#200ms;			(* Zyklisches Sendeintervall *)
+	tPeerTimeout	: TIME := T#3s;				(* Timeout bis ein Peer als offline markiert wird *)
+	sLocalBindIp	: T_IPv4Addr := '0.0.0.0';	(* '0.0.0.0' lauscht auf allen Adaptern inkl. Tailscale *)
+	aPeers			: ARRAY[1..GVL_TailscaleConst.cMAX_PLCS] OF ST_PeerConfig;
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

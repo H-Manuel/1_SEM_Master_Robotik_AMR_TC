@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_WireFrame" Id="{a1b2c3d4-1103-4a00-8000-000000000003}">
+    <Declaration><![CDATA[{attribute 'pack_mode' := '1'}
+TYPE ST_WireFrame :
+STRUCT
+	nMagicStart	: UDINT;
+	nVersion	: UINT;
+	nSenderId	: UINT;
+	nSeq		: UDINT;
+	stSignals	: ST_PlcSignals;
+	nMagicEnd	: UDINT;
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

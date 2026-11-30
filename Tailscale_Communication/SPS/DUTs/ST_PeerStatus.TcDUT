@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_PeerStatus" Id="{a1b2c3d4-1106-4a00-8000-000000000006}">
+    <Declaration><![CDATA[TYPE ST_PeerStatus :
+STRUCT
+	bOnline		: BOOL;		(* TRUE wenn innerhalb tPeerTimeout gueltige Daten empfangen wurden *)
+	bConnected	: BOOL;		(* TRUE wenn ausgehende Verbindung / letzter Sendevorgang OK *)
+	bTimeout	: BOOL;		(* TRUE bei Empfangs-Timeout *)
+	bError		: BOOL;		(* TRUE bei Transportfehler *)
+	nErrId		: UDINT;	(* Letzter TwinCAT ADS/TCP-Fehlercode *)
+	nRxCount	: UDINT;	(* Anzahl empfangener Pakete von diesem Peer *)
+	nTxCount	: UDINT;	(* Anzahl gesendeter Pakete an diesen Peer *)
+	nLastSeq	: UDINT;	(* Letzte empfangene Sequenznummer *)
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

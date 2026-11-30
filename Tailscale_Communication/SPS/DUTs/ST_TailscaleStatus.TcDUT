@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_TailscaleStatus" Id="{a1b2c3d4-1107-4a00-8000-000000000007}">
+    <Declaration><![CDATA[TYPE ST_TailscaleStatus :
+STRUCT
+	bReady			: BOOL;		(* TRUE wenn Listener / Empfaenger betriebsbereit *)
+	bAnyError		: BOOL;		(* TRUE wenn Listener oder ein aktiver Peer einen Fehler meldet *)
+	nListenErrId	: UDINT;	(* Fehlercode des lokalen Listeners (0 = OK) *)
+	nOnlinePeers	: UINT;		(* Anzahl aktuell erreichbarer Remote-SPSen (0..2) *)
+	aPeer			: ARRAY[1..GVL_TailscaleConst.cMAX_PLCS] OF ST_PeerStatus;
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

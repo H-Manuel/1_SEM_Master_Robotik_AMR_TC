@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_PlcSignals" Id="{a1b2c3d4-1102-4a00-8000-000000000002}">
+    <Declaration><![CDATA[{attribute 'pack_mode' := '1'}
+TYPE ST_PlcSignals :
+STRUCT
+	aBool	: ARRAY[0..GVL_TailscaleConst.cMAX_BOOL_IDX] OF BOOL;	(* 32 boolesche Variablen *)
+	aInt	: ARRAY[0..GVL_TailscaleConst.cMAX_INT_IDX] OF INT;		(* 16 Integer-Variablen *)
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

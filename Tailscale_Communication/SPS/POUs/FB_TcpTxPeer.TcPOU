@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TcpTxPeer" Id="{a1b2c3d4-2001-4a00-8000-000000000010}">
+    <Declaration><![CDATA[(* ============================================================================
+   FB_TcpTxPeer
+   Verwaltet EINE ausgehende TCP-Verbindung zu einem Remote-Peer.
+   Verbindet sich automatisch, sendet zyklisch den uebergebenen Frame
+   und verbindet sich bei Fehler neu.
+   ============================================================================ *)
+FUNCTION_BLOCK FB_TcpTxPeer
+VAR_INPUT
+	bEnable			: BOOL;
+	sRemoteHost		: T_IPv4Addr;
+	nRemotePort		: UDINT;
+	tInterval		: TIME := T#200ms;
+END_VAR
+VAR_IN_OUT
+	stFrame			: ST_WireFrame;
+END_VAR
+VAR_OUTPUT
+	bConnected		: BOOL;
+	bError			: BOOL;
+	nErrId			: UDINT;
+	nTxCount		: UDINT;
+END_VAR
+VAR
+	nState			: UINT;
+	fbConnect		: FB_SocketConnect;
+	fbSend			: FB_SocketSend;
+	fbClose			: FB_SocketClose;
+	hSock			: T_HSOCKET;
+	tonInterval		: TON;
+	tonReconn		: TON;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[(* --- Deaktiviert: Verbindung schliessen --- *)
+IF NOT bEnable THEN
+	IF nState > 0 AND nState < 80 THEN
+		nState := 80;
+	ELSIF nState = 0 THEN
+		bConnected := FALSE;
+		bError := FALSE;
+		RETURN;
+	END_IF
+END_IF
+
+CASE nState OF
+
+0: (* === IDLE === *)
+	IF bEnable THEN
+		bError := FALSE;
+		nErrId := 0;
+		tonReconn(IN := FALSE);
+		nState := 5;
+	END_IF
+
+5: (* === WARTE VOR VERBINDUNGSAUFBAU === *)
+	tonReconn(IN := TRUE, PT := T#2s);
+	IF tonReconn.Q THEN
+		tonReconn(IN := FALSE);
+		nState := 10;
+	END_IF
+
+10: (* === VERBINDE === *)
+	fbConnect(sSrvNetId := '', sRemoteHost := sRemoteHost,
+	          nRemotePort := nRemotePort, bExecute := TRUE, tTimeout := T#5s);
+	nState := 15;
+
+15: (* === WARTE AUF VERBINDUNG === *)
+	fbConnect(bExecute := FALSE);
+	IF NOT fbConnect.bBusy THEN
+		IF NOT fbConnect.bError THEN
+			hSock := fbConnect.hSocket;
+			bConnected := TRUE;
+			bError := FALSE;
+			tonInterval(IN := FALSE);
+			nState := 20;
+		ELSE
+			nErrId := fbConnect.nErrId;
+			bError := TRUE;
+			tonReconn(IN := FALSE);
+			nState := 5;
+		END_IF
+	END_IF
+
+20: (* === VERBUNDEN - INTERVALL ABWARTEN === *)
+	tonInterval(IN := TRUE, PT := tInterval);
+	IF tonInterval.Q THEN
+		tonInterval(IN := FALSE);
+		nState := 30;
+	END_IF
+
+30: (* === SENDE FRAME === *)
+	fbSend(sSrvNetId := '', hSocket := hSock, cbLen := SIZEOF(stFrame),
+	       pSrc := ADR(stFrame), bExecute := TRUE, tTimeout := T#3s);
+	nState := 35;
+
+35: (* === WARTE AUF SENDEN === *)
+	fbSend(bExecute := FALSE);
+	IF NOT fbSend.bBusy THEN
+		IF NOT fbSend.bError THEN
+			nTxCount := nTxCount + 1;
+			nState := 20;
+		ELSE
+			nErrId := fbSend.nErrId;
+			bError := TRUE;
+			bConnected := FALSE;
+			nState := 80;
+		END_IF
+	END_IF
+
+80: (* === SOCKET SCHLIESSEN === *)
+	fbClose(sSrvNetId := '', hSocket := hSock, bExecute := TRUE, tTimeout := T#2s);
+	nState := 85;
+
+85: (* === WARTE AUF SCHLIESSEN === *)
+	fbClose(bExecute := FALSE);
+	IF NOT fbClose.bBusy THEN
+		bConnected := FALSE;
+		IF NOT bEnable THEN
+			nState := 0;
+		ELSE
+			tonReconn(IN := FALSE);
+			nState := 5;
+		END_IF
+	END_IF
+
+END_CASE]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

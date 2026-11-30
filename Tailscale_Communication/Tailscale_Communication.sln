@@ -1,0 +1,86 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# TcXaeShell Solution File, Format Version 11.00
+VisualStudioVersion = 17.12.37328.8 d17.12
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{B1E792BE-AA5F-4E3C-8C82-674BF9C0715B}") = "Tailscale_Communication", "Tailscale_Communication.tsproj", "{ABB88C44-88AF-4910-89E7-1FB88266BAC5}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|TwinCAT OS (ARMV7-A) = Debug|TwinCAT OS (ARMV7-A)
+		Debug|TwinCAT OS (ARMV7-M) = Debug|TwinCAT OS (ARMV7-M)
+		Debug|TwinCAT OS (ARMV8-A) = Debug|TwinCAT OS (ARMV8-A)
+		Debug|TwinCAT OS (x64) = Debug|TwinCAT OS (x64)
+		Debug|TwinCAT OS (x64-E) = Debug|TwinCAT OS (x64-E)
+		Debug|TwinCAT RT (x64) = Debug|TwinCAT RT (x64)
+		Debug|TwinCAT RT (x86) = Debug|TwinCAT RT (x86)
+		Release|TwinCAT OS (ARMV7-A) = Release|TwinCAT OS (ARMV7-A)
+		Release|TwinCAT OS (ARMV7-M) = Release|TwinCAT OS (ARMV7-M)
+		Release|TwinCAT OS (ARMV8-A) = Release|TwinCAT OS (ARMV8-A)
+		Release|TwinCAT OS (x64) = Release|TwinCAT OS (x64)
+		Release|TwinCAT OS (x64-E) = Release|TwinCAT OS (x64-E)
+		Release|TwinCAT RT (x64) = Release|TwinCAT RT (x64)
+		Release|TwinCAT RT (x86) = Release|TwinCAT RT (x86)
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Debug|TwinCAT OS (ARMV7-A).ActiveCfg = Debug|TwinCAT OS (ARMV7-A)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Debug|TwinCAT OS (ARMV7-A).Build.0 = Debug|TwinCAT OS (ARMV7-A)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Debug|TwinCAT OS (ARMV7-M).ActiveCfg = Debug|TwinCAT OS (ARMV7-M)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Debug|TwinCAT OS (ARMV7-M).Build.0 = Debug|TwinCAT OS (ARMV7-M)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Debug|TwinCAT OS (ARMV8-A).ActiveCfg = Debug|TwinCAT OS (ARMV8-A)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Debug|TwinCAT OS (ARMV8-A).Build.0 = Debug|TwinCAT OS (ARMV8-A)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Debug|TwinCAT OS (x64).ActiveCfg = Debug|TwinCAT OS (x64)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Debug|TwinCAT OS (x64).Build.0 = Debug|TwinCAT OS (x64)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Debug|TwinCAT OS (x64-E).ActiveCfg = Debug|TwinCAT OS (x64-E)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Debug|TwinCAT OS (x64-E).Build.0 = Debug|TwinCAT OS (x64-E)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Debug|TwinCAT RT (x64).ActiveCfg = Debug|TwinCAT RT (x64)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Debug|TwinCAT RT (x64).Build.0 = Debug|TwinCAT RT (x64)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Debug|TwinCAT RT (x86).ActiveCfg = Debug|TwinCAT RT (x86)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Debug|TwinCAT RT (x86).Build.0 = Debug|TwinCAT RT (x86)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Release|TwinCAT OS (ARMV7-A).ActiveCfg = Release|TwinCAT OS (ARMV7-A)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Release|TwinCAT OS (ARMV7-A).Build.0 = Release|TwinCAT OS (ARMV7-A)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Release|TwinCAT OS (ARMV7-M).ActiveCfg = Release|TwinCAT OS (ARMV7-M)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Release|TwinCAT OS (ARMV7-M).Build.0 = Release|TwinCAT OS (ARMV7-M)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Release|TwinCAT OS (ARMV8-A).ActiveCfg = Release|TwinCAT OS (ARMV8-A)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Release|TwinCAT OS (ARMV8-A).Build.0 = Release|TwinCAT OS (ARMV8-A)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Release|TwinCAT OS (x64).ActiveCfg = Release|TwinCAT OS (x64)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Release|TwinCAT OS (x64).Build.0 = Release|TwinCAT OS (x64)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Release|TwinCAT OS (x64-E).ActiveCfg = Release|TwinCAT OS (x64-E)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Release|TwinCAT OS (x64-E).Build.0 = Release|TwinCAT OS (x64-E)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Release|TwinCAT RT (x64).ActiveCfg = Release|TwinCAT RT (x64)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Release|TwinCAT RT (x64).Build.0 = Release|TwinCAT RT (x64)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Release|TwinCAT RT (x86).ActiveCfg = Release|TwinCAT RT (x86)
+		{ABB88C44-88AF-4910-89E7-1FB88266BAC5}.Release|TwinCAT RT (x86).Build.0 = Release|TwinCAT RT (x86)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Debug|TwinCAT OS (ARMV7-A).ActiveCfg = Debug|TwinCAT OS (ARMV7-A)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Debug|TwinCAT OS (ARMV7-A).Build.0 = Debug|TwinCAT OS (ARMV7-A)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Debug|TwinCAT OS (ARMV7-M).ActiveCfg = Debug|TwinCAT OS (ARMV7-M)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Debug|TwinCAT OS (ARMV7-M).Build.0 = Debug|TwinCAT OS (ARMV7-M)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Debug|TwinCAT OS (ARMV8-A).ActiveCfg = Debug|TwinCAT OS (ARMV8-A)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Debug|TwinCAT OS (ARMV8-A).Build.0 = Debug|TwinCAT OS (ARMV8-A)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Debug|TwinCAT OS (x64).ActiveCfg = Debug|TwinCAT OS (x64)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Debug|TwinCAT OS (x64).Build.0 = Debug|TwinCAT OS (x64)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Debug|TwinCAT OS (x64-E).ActiveCfg = Debug|TwinCAT OS (x64-E)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Debug|TwinCAT OS (x64-E).Build.0 = Debug|TwinCAT OS (x64-E)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Debug|TwinCAT RT (x64).ActiveCfg = Debug|TwinCAT RT (x64)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Debug|TwinCAT RT (x64).Build.0 = Debug|TwinCAT RT (x64)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Debug|TwinCAT RT (x86).ActiveCfg = Debug|TwinCAT RT (x86)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Debug|TwinCAT RT (x86).Build.0 = Debug|TwinCAT RT (x86)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Release|TwinCAT OS (ARMV7-A).ActiveCfg = Release|TwinCAT OS (ARMV7-A)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Release|TwinCAT OS (ARMV7-A).Build.0 = Release|TwinCAT OS (ARMV7-A)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Release|TwinCAT OS (ARMV7-M).ActiveCfg = Release|TwinCAT OS (ARMV7-M)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Release|TwinCAT OS (ARMV7-M).Build.0 = Release|TwinCAT OS (ARMV7-M)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Release|TwinCAT OS (ARMV8-A).ActiveCfg = Release|TwinCAT OS (ARMV8-A)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Release|TwinCAT OS (ARMV8-A).Build.0 = Release|TwinCAT OS (ARMV8-A)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Release|TwinCAT OS (x64).ActiveCfg = Release|TwinCAT OS (x64)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Release|TwinCAT OS (x64).Build.0 = Release|TwinCAT OS (x64)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Release|TwinCAT OS (x64-E).ActiveCfg = Release|TwinCAT OS (x64-E)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Release|TwinCAT OS (x64-E).Build.0 = Release|TwinCAT OS (x64-E)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Release|TwinCAT RT (x64).ActiveCfg = Release|TwinCAT RT (x64)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Release|TwinCAT RT (x64).Build.0 = Release|TwinCAT RT (x64)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Release|TwinCAT RT (x86).ActiveCfg = Release|TwinCAT RT (x86)
+		{EBE9A063-529D-4781-A0AD-C9DB2FB91F4A}.Release|TwinCAT RT (x86).Build.0 = Release|TwinCAT RT (x86)
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

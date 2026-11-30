@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_TailscaleConst" Id="{a1b2c3d4-1101-4a00-8000-000000000001}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL CONSTANT
+	cMAX_PLCS			: UINT := 3;
+	cMAX_BOOL_IDX		: INT := 31;			(* 32 BOOL-Signale pro SPS: [0..31] *)
+	cMAX_INT_IDX		: INT := 15;			(* 16 INT-Signale pro SPS: [0..15] *)
+	cMAX_RX_SLOTS		: UINT := 4;			(* Max. gleichzeitige eingehende TCP-Sockets *)
+	cRX_BUF_SIZE		: UDINT := 512;			(* Empfangs-Stream-Puffer pro TCP-Slot *)
+	cPROTO_MAGIC_START	: UDINT := 16#54534331;	(* 'TSC1' *)
+	cPROTO_MAGIC_END	: UDINT := 16#454E4431;	(* 'END1' *)
+	cPROTO_VERSION		: UINT := 1;
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

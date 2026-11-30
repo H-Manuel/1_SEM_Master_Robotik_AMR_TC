@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_AdsSync" Id="{c1d2e3f4-2001-4a00-8000-000000000002}">
+    <Declaration><![CDATA[(* ============================================================================
+   FB_AdsSync
+   Schreibt die eigenen Signale aus GVL_Sync zyklisch per ADSWRITE direkt in
+   die GVL_Sync der anderen SPSen (ueber statische Tailscale-ADS-Routen).
+   ============================================================================ *)
+FUNCTION_BLOCK FB_AdsSync
+VAR_INPUT
+	bEnable			: BOOL := TRUE;
+	tSendInterval	: TIME := T#200ms;
+	tPeerTimeout	: TIME := T#3s;
+END_VAR
+VAR_OUTPUT
+	bError			: BOOL;
+	nErrId			: UDINT;
+END_VAR
+VAR
+	nState			: UINT;
+	nPeer			: UINT;
+	nStep			: UINT;
+
+	fbWrite			: ADSWRITE;
+	tonSend			: TON;
+	atonTmo			: ARRAY[1..GVL_Sync.cMAX_PLCS] OF TON;
+	aLastHb			: ARRAY[1..GVL_Sync.cMAX_PLCS] OF UDINT;
+
+	nIdxOffs		: UDINT;
+	nLen			: UDINT;
+	pSrc			: PVOID;
+	i				: UINT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[(* --- Deaktiviert --- *)
+IF NOT bEnable THEN
+	fbWrite(WRITE := FALSE);
+	tonSend(IN := FALSE);
+	nState := 0;
+	FOR i := 1 TO GVL_Sync.cMAX_PLCS DO
+		GVL_Sync.abOnline[i] := FALSE;
+		atonTmo[i](IN := FALSE);
+	END_FOR
+	RETURN;
+END_IF
+
+IF GVL_Sync.nLocalId < 1 OR GVL_Sync.nLocalId > GVL_Sync.cMAX_PLCS THEN
+	RETURN;
+END_IF
+
+(* --- 1) Eingehende Heartbeats pruefen (Online-Status der Peers) --- *)
+FOR i := 1 TO GVL_Sync.cMAX_PLCS DO
+	IF i <> GVL_Sync.nLocalId THEN
+		IF GVL_Sync.aHb[i] <> aLastHb[i] THEN
+			aLastHb[i] := GVL_Sync.aHb[i];
+			GVL_Sync.abOnline[i] := TRUE;
+			atonTmo[i](IN := FALSE);
+		ELSE
+			atonTmo[i](IN := TRUE, PT := tPeerTimeout);
+			IF atonTmo[i].Q THEN
+				GVL_Sync.abOnline[i] := FALSE;
+			END_IF
+		END_IF
+	END_IF
+END_FOR
+
+(* --- 2) Eigene Signale zyklisch per ADSWRITE an die anderen Peers senden --- *)
+CASE nState OF
+
+0: (* Intervall abwarten *)
+	tonSend(IN := TRUE, PT := tSendInterval);
+	IF tonSend.Q THEN
+		tonSend(IN := FALSE);
+		GVL_Sync.aHb[GVL_Sync.nLocalId] := GVL_Sync.aHb[GVL_Sync.nLocalId] + 1;
+		nPeer := 1;
+		nStep := 0;
+		nState := 10;
+	END_IF
+
+10: (* Naechsten Ziel-Peer und Datenblock waehlen *)
+	IF nPeer > GVL_Sync.cMAX_PLCS THEN
+		nState := 0;
+	ELSIF nPeer = GVL_Sync.nLocalId OR GVL_Sync.aPeerNetId[nPeer] = '' THEN
+		nPeer := nPeer + 1;
+	ELSE
+		CASE nStep OF
+		0: (* aBool[nLocalId, 0..31] -> MB0 / MB32 / MB64 *)
+			nIdxOffs := TO_UDINT(GVL_Sync.nLocalId - 1) * 32;
+			nLen     := 32;
+			pSrc     := ADR(GVL_Sync.aBool[GVL_Sync.nLocalId, 0]);
+		1: (* aInt[nLocalId, 0..15] -> MB100 / MB132 / MB164 *)
+			nIdxOffs := 100 + TO_UDINT(GVL_Sync.nLocalId - 1) * 32;
+			nLen     := 32;
+			pSrc     := ADR(GVL_Sync.aInt[GVL_Sync.nLocalId, 0]);
+		2: (* aHb[nLocalId] -> MB200 / MB204 / MB208 *)
+			nIdxOffs := 200 + TO_UDINT(GVL_Sync.nLocalId - 1) * 4;
+			nLen     := 4;
+			pSrc     := ADR(GVL_Sync.aHb[GVL_Sync.nLocalId]);
+		END_CASE
+
+		fbWrite(
+			NETID   := GVL_Sync.aPeerNetId[nPeer],
+			PORT    := GVL_Sync.cADS_PORT,
+			IDXGRP  := 16#4020,
+			IDXOFFS := nIdxOffs,
+			LEN     := nLen,
+			SRCADDR := pSrc,
+			WRITE   := TRUE,
+			TMOUT   := T#2s
+		);
+		nState := 20;
+	END_IF
+
+20: (* Warte auf ADSWRITE-Abschluss *)
+	fbWrite(WRITE := FALSE);
+	IF NOT fbWrite.BUSY THEN
+		IF fbWrite.ERR THEN
+			bError := TRUE;
+			nErrId := fbWrite.ERRID;
+			(* Bei Fehler diesen Peer ueberspringen *)
+			nStep := 0;
+			nPeer := nPeer + 1;
+		ELSE
+			bError := FALSE;
+			nErrId := 0;
+			IF nStep < 2 THEN
+				nStep := nStep + 1;
+			ELSE
+				nStep := 0;
+				nPeer := nPeer + 1;
+			END_IF
+		END_IF
+		nState := 10;
+	END_IF
+
+END_CASE]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
