@@ -1,0 +1,140 @@
+@startuml AMR_Tassenlogistik_Praesentation
+' ============================================================
+'  AMR-Tassenlogistik: Robotikzentrum (RZ) <-> Küche
+'  Grober Ablauf für die Präsentation
+' ============================================================
+
+' ---------- Darstellung ----------
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam roundCorner 15
+skinparam shadowing false
+skinparam ArrowColor #455A64
+skinparam ArrowThickness 1.5
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #455A64
+skinparam ActivityBorderThickness 1.5
+skinparam ActivityDiamondBackgroundColor #ECEFF1
+skinparam ActivityDiamondBorderColor #455A64
+skinparam ActivityStartColor #263238
+skinparam ActivityEndColor #263238
+skinparam PartitionBackgroundColor #FFFFFF
+skinparam PartitionBorderColor #B0BEC5
+skinparam PartitionBorderThickness 1.5
+skinparam PartitionFontColor #37474F
+skinparam PartitionFontSize 16
+skinparam PartitionFontStyle bold
+skinparam NoteBackgroundColor #FFF8E1
+skinparam NoteBorderColor #FFB300
+skinparam TitleFontSize 22
+
+'title AMR-Tassenlogistik: Robotikzentrum <-> Küche
+
+start
+
+' ---------- 1. Auftrag ----------
+partition "1. Auftrag auslösen" {
+  repeat
+    :Station RZ prüfen;
+  backward :Kaffee trinken ☕;
+  repeat while (Dreckige Tassen auf Station RZ?) is (nein) not (ja)
+  :Abholknopf an Station RZ drücken;
+
+  repeat
+    :Station Küche prüfen;
+  backward :Statuslampe RZ <color:#E53935>● blinkt rot</color>
+  Warten auf saubere Tassen
+  und Knopf an Station Küche;
+  repeat while (Saubere Tassen auf Station Küche?) is (nein) not (ja)
+
+  :Statuslampen RZ und Küche <color:#F9A825>● gelb</color>
+  **AMR startet** von der Parkposition;
+}
+
+' ---------- 2. Abholung RZ ----------
+partition "2. Abholung im Robotikzentrum" {
+  :AMR fährt zur Station RZ und dockt an;
+  :Statuslampe RZ <color:#43A047>● grün</color>
+  Aktor belädt AMR mit **dreckigen Tassen**;
+  note right #FFEBEE
+    <color:#B71C1C>●</color> **Fehler:** Beladen fehlgeschlagen
+    → Statuslampe RZ rot, Ablauf stoppt
+  end note
+}
+
+' ---------- 3. Hinweg ----------
+partition "3. Fahrt zur Küche" {
+  :Statuslampe RZ <color:#F9A825>● gelb</color>
+  AMR fährt zur Tür;
+  :Tür öffnen;
+  note right #FFEBEE
+    <color:#B71C1C>●</color> **Fehler:** Tür lässt sich nicht öffnen
+    → Statuslampe RZ rot, Ablauf stoppt
+  end note
+  :Durchfahren → Tür schließen;
+  :AMR fährt zur Station Küche und dockt an;
+}
+
+' ---------- 4. Tausch Küche ----------
+partition "4. Tassentausch in der Küche" {
+  :Statuslampe Küche <color:#43A047>● grün</color>
+  Aktor entlädt **dreckige Tassen**;
+  note right #FFEBEE
+    <color:#B71C1C>●</color> **Fehler:** Entladen fehlgeschlagen
+    → Statuslampe Küche rot, Ablauf stoppt
+  end note
+  :AMR wechselt Position
+  Aktor belädt AMR mit **sauberen Tassen**;
+  note right #FFEBEE
+    <color:#B71C1C>●</color> **Fehler:** Beladen fehlgeschlagen
+    → Statuslampe Küche rot, Ablauf stoppt
+  end note
+  :Statuslampe Küche <color:#E53935>● blinkt rot</color>
+  (dreckiges Geschirr wartet);
+}
+
+' ---------- 5. Rückweg ----------
+partition "5. Rückfahrt ins Robotikzentrum" {
+  :AMR fährt zur Tür;
+  :Tür öffnen;
+  note right #FFEBEE
+    <color:#B71C1C>●</color> **Fehler:** Tür lässt sich nicht öffnen
+    → Statuslampe RZ rot, Ablauf stoppt
+  end note
+  :Durchfahren → Tür schließen;
+  :AMR fährt zur Station RZ und dockt an;
+}
+
+' ---------- 6. Abschluss ----------
+partition "6. Abgabe und Abschluss" {
+  :Statuslampe RZ <color:#43A047>● grün</color>
+  Aktor entlädt **saubere Tassen**;
+  note right #FFEBEE
+    <color:#B71C1C>●</color> **Fehler:** Entladen fehlgeschlagen
+    → Statuslampe RZ rot, Ablauf stoppt
+  end note
+  :AMR fährt auf Parkposition
+  Statuslampe RZ ○ aus;
+}
+
+:Bereit für den nächsten Auftrag;
+note right
+  **Küche:** Geschirr spülen, saubere Tassen einsetzen,
+  Knopf drücken → rotes Blinken aus
+  **RZ:** Abholknopf drücken, sobald
+  wieder dreckige Tassen bereitstehen
+end note
+
+stop
+
+legend right
+  **Statuslampen**
+  <color:#F9A825>●</color> gelb: Auftrag läuft
+  <color:#43A047>●</color> grün: AMR angedockt, Übergabe aktiv
+  <color:#E53935>●</color> rot blinkend: Warten / dreckiges Geschirr
+  <color:#B71C1C>●</color> rot dauerhaft: **Fehler**
+  ○ aus: kein Auftrag
+endlegend
+
+@enduml

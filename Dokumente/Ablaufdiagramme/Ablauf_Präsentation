@@ -1,0 +1,85 @@
+@startuml AMR_Tassenlogistik_kompakt
+' ============================================================
+'  AMR-Tassenlogistik: Robotikzentrum (RZ) <-> Küche
+'  Kompakte Version für eine Folie
+' ============================================================
+
+' ---------- Darstellung ----------
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam roundCorner 15
+skinparam shadowing false
+skinparam ArrowColor #455A64
+skinparam ArrowThickness 1.5
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #455A64
+skinparam ActivityBorderThickness 1.5
+skinparam ActivityDiamondBackgroundColor #ECEFF1
+skinparam ActivityDiamondBorderColor #455A64
+skinparam ActivityStartColor #263238
+skinparam ActivityEndColor #263238
+skinparam PartitionBackgroundColor #FFFFFF
+skinparam PartitionBorderColor #B0BEC5
+skinparam PartitionBorderThickness 1.5
+skinparam PartitionFontColor #37474F
+skinparam PartitionFontSize 16
+skinparam PartitionFontStyle bold
+skinparam NoteBackgroundColor #FFF8E1
+skinparam NoteBorderColor #FFB300
+
+start
+
+' ---------- Auftrag ----------
+:Dreckige Tassen auf Station RZ
+**Abholknopf drücken**;
+
+repeat
+  :Station Küche prüfen;
+backward :RZ <color:#E53935>●</color> blinkt rot
+warten auf saubere Tassen;
+repeat while (Saubere Tassen in der Küche?) is (nein) not (ja)
+
+' ---------- Abholen ----------
+partition "1. Abholen im Robotikzentrum" {
+  :Lampen Stationen <color:#F9A825>●</color> gelb, AMR startet;
+  :Andocken <color:#43A047>●</color>
+  **dreckige Tassen laden**;
+}
+
+:Tür öffnen → durchfahren → schließen;
+
+' ---------- Tauschen ----------
+partition "2.Tauschen in der Küche" {
+  :Andocken <color:#43A047>●</color>
+  **dreckige Tassen ab, saubere Tassen auf**;
+  :Station Küche <color:#E53935>●</color> blinkt rot;
+  note right
+    Nach dem Spülen:
+    Knopf an Station Küche drücken
+    → Blinken aus, saubere Tassen verfügbar
+  end note
+}
+
+:Tür öffnen → durchfahren → schließen;
+
+' ---------- Zurückbringen ----------
+partition "3.Zurückbringen ins RZ" {
+  :Andocken <color:#43A047>●</color>
+  **saubere Tassen abladen**;
+  :AMR zur Parkposition, Lampe RZ ○ aus;
+}
+
+stop
+
+legend right
+  **Statuslampen**
+  <color:#F9A825>●</color> gelb: Auftrag läuft
+  <color:#43A047>●</color> grün: AMR angedockt, Übergabe aktiv
+  <color:#E53935>●</color> rot blinkend: Warten / dreckiges Geschirr
+  <color:#B71C1C>●</color> rot dauerhaft: **Fehler**
+       (Be-/Entladen oder Tür) → AMR stoppt
+  ○ aus: kein Auftrag
+endlegend
+
+@enduml
