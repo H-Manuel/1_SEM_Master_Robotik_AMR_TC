@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Write_Variables" Id="{2adb2f5c-d9bf-4daa-a4d1-e8586accf4ba}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Write_Variables
+VAR_INPUT
+	stlocalSPS: ST_SyncedVariables;
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[GVL_Sync.aBool[GVL_Sync.nLocalId, 0]  := stlocalSPS.bOnline;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 1]  := stlocalSPS.bReady;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 2]  := stlocalSPS.bRobotAtStation;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 3]  := stlocalSPS.bRobotRequested;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 4]  := stlocalSPS.bDirtyCupsPresent;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 5]  := stlocalSPS.bCleanCupsPresent;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 6]  := stlocalSPS.bCompartment1Loading;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 7]  := stlocalSPS.bCompartment1Unloading;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 8]  := stlocalSPS.bCompartment2Loading;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 9]  := stlocalSPS.bCompartment2Unloading;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 10] := stlocalSPS.bCompartment1Loaded;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 11] := stlocalSPS.bCompartment2Loaded;
+
+GVL_Sync.aint[GVL_Sync.nLocalId, 0]   := stlocalSPS.nComp1LoadingState;
+GVL_Sync.aint[GVL_Sync.nLocalId, 1]   := stlocalSPS.nComp1UnloadingState;
+GVL_Sync.aint[GVL_Sync.nLocalId, 2]   := stlocalSPS.nComp2LoadingState;
+GVL_Sync.aint[GVL_Sync.nLocalId, 3]   := stlocalSPS.nComp2UnloadingState;
+
+GVL_Sync.aint[GVL_Sync.nLocalId, 15]  := stlocalSPS.nErrorCode;]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

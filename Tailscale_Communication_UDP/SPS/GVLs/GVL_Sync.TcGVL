@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1">
   <GVL Name="GVL_Sync" Id="{b1c2d3e4-1001-4a00-8000-000000000001}">
     <Declaration><![CDATA[{attribute 'qualified_only'}
@@ -8,12 +8,13 @@ VAR_GLOBAL CONSTANT
 END_VAR
 VAR_GLOBAL
 	(* Pro SPS nur nLocalId auf 1, 2 oder 3 setzen *)
-	nLocalId	: UINT := 1;
+	nLocalId	: UINT := 2;
 
 	(* Tailscale-IP-Adressen der 3 SPSen *)
+	(* Tailscale-IP-Adressen der 3 SPSen *)
 	aPeerIp		: ARRAY[1..cMAX_PLCS] OF T_IPv4Addr := [
-		'100.64.0.1',	(* SPS 1 *)
-		'100.64.0.2',	(* SPS 2 *)
+		'100.86.159.115',	(* SPS 1 *)
+		'100.127.250.72',	(* SPS 2 *)
 		'100.64.0.3'	(* SPS 3 *)
 	];
 

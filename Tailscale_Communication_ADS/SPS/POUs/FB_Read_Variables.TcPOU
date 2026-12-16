@@ -1,0 +1,88 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Read_Variables" Id="{91648949-fb51-4897-ae31-0b4125bda764}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Read_Variables
+VAR_INPUT
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR_IN_OUT
+    stSPS1 : ST_SyncedVariables;
+    stSPS2 : ST_SyncedVariables;
+    stSPS3 : ST_SyncedVariables;
+END_VAR
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Heartbeats
+stSPS1.nHeartBeat := GVL_Sync.aHb[1];
+stSPS2.nHeartBeat := GVL_Sync.aHb[2];
+stSPS3.nHeartBeat := GVL_Sync.aHb[3];
+
+
+IF GVL_Sync.nLocalId <> 1 THEN
+	stSPS1.bOnline 				:= GVL_Sync.aBool[1,0];               
+	stSPS1.bReady    				:= GVL_Sync.aBool[1,1];             
+	stSPS1.bRobotAtStation 		:= GVL_Sync.aBool[1,2];       
+	stSPS1.bRobotRequested 		:= GVL_Sync.aBool[1,3];        
+	stSPS1.bDirtyCupsPresent  	:= GVL_Sync.aBool[1,4];    
+	stSPS1.bCleanCupsPresent 		:= GVL_Sync.aBool[1,5];   
+	stSPS1.bCompartment1Loading  	:= GVL_Sync.aBool[1,6];  
+	stSPS1.bCompartment1Unloading := GVL_Sync.aBool[1,7];
+	stSPS1.bCompartment2Loading   := GVL_Sync.aBool[1,8];
+	stSPS1.bCompartment2Unloading := GVL_Sync.aBool[1,9];
+	stSPS1.bCompartment1Loaded    := GVL_Sync.aBool[1,10];
+	stSPS1.bCompartment2Loaded   	:= GVL_Sync.aBool[1,11];                    
+	stSPS1.nComp1LoadingState  	:= GVL_Sync.aint[1,0];
+	stSPS1.nComp1UnloadingState 	:= GVL_Sync.aint[1,1];
+	stSPS1.nComp2LoadingState     := GVL_Sync.aint[1,2];
+	stSPS1.nComp2UnloadingState  	:= GVL_Sync.aint[1,3];  
+						 
+	stSPS1.nErrorCode   			:= GVL_Sync.aint[1,15];
+END_IF
+
+IF GVL_Sync.nLocalId <> 2 THEN
+	stSPS2.bOnline 				:= GVL_Sync.aBool[2,0];               
+	stSPS2.bReady    				:= GVL_Sync.aBool[2,1];             
+	stSPS2.bRobotAtStation 		:= GVL_Sync.aBool[2,2];       
+	stSPS2.bRobotRequested 		:= GVL_Sync.aBool[2,3];        
+	stSPS2.bDirtyCupsPresent  	:= GVL_Sync.aBool[2,4];    
+	stSPS2.bCleanCupsPresent 		:= GVL_Sync.aBool[2,5];   
+	stSPS2.bCompartment1Loading  	:= GVL_Sync.aBool[2,6];  
+	stSPS2.bCompartment1Unloading := GVL_Sync.aBool[2,7];
+	stSPS2.bCompartment2Loading   := GVL_Sync.aBool[2,8];
+	stSPS2.bCompartment2Unloading := GVL_Sync.aBool[2,9];
+	stSPS2.bCompartment1Loaded    := GVL_Sync.aBool[2,10];
+	stSPS2.bCompartment2Loaded   	:= GVL_Sync.aBool[2,11];                    
+	stSPS2.nComp1LoadingState  	:= GVL_Sync.aint[2,0];
+	stSPS2.nComp1UnloadingState 	:= GVL_Sync.aint[2,1];
+	stSPS2.nComp2LoadingState     := GVL_Sync.aint[2,2];
+	stSPS2.nComp2UnloadingState  	:= GVL_Sync.aint[2,3];  
+												 
+	stSPS2.nErrorCode   			:= GVL_Sync.aint[2,15];
+END_IF
+
+IF GVL_Sync.nLocalId <> 3 THEN
+	stSPS3.bOnline 				:= GVL_Sync.aBool[3,0];               
+	stSPS3.bReady    				:= GVL_Sync.aBool[3,1];             
+	stSPS3.bRobotAtStation 		:= GVL_Sync.aBool[3,2];       
+	stSPS3.bRobotRequested 		:= GVL_Sync.aBool[3,3];        
+	stSPS3.bDirtyCupsPresent  	:= GVL_Sync.aBool[3,4];    
+	stSPS3.bCleanCupsPresent 		:= GVL_Sync.aBool[3,5];   
+	stSPS3.bCompartment1Loading  	:= GVL_Sync.aBool[3,6];  
+	stSPS3.bCompartment1Unloading := GVL_Sync.aBool[3,7];
+	stSPS3.bCompartment2Loading   := GVL_Sync.aBool[3,8];
+	stSPS3.bCompartment2Unloading := GVL_Sync.aBool[3,9];
+	stSPS3.bCompartment1Loaded    := GVL_Sync.aBool[3,10];
+	stSPS3.bCompartment2Loaded   	:= GVL_Sync.aBool[3,11];                    
+	stSPS3.nComp1LoadingState  	:= GVL_Sync.aint[3,0];
+	stSPS3.nComp1UnloadingState 	:= GVL_Sync.aint[3,1];
+	stSPS3.nComp2LoadingState     := GVL_Sync.aint[3,2];
+	stSPS3.nComp2UnloadingState  	:= GVL_Sync.aint[3,3];  
+												 
+	stSPS3.nErrorCode   			:= GVL_Sync.aint[3,15];
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
