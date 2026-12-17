@@ -10,7 +10,7 @@
 		</System>
 		<Plc>
 			<Project GUID="{79745671-6600-4D8B-A8A6-96F992DFC753}" Name="SPS" PrjFilePath="SPS\SPS.plcproj" TmcFilePath="SPS\SPS.tmc" ReloadTmc="true" AmsPort="851" FileArchiveSettings="#x000e" SymbolicMapping="true">
-				<Instance Id="#x08502000" TcSmClass="TComPlcObjDef" KeepUnrestoredLinks="2" TmcHash="{04BD8EF4-565D-869B-D6D9-CF0489FB710E}" TmcPath="SPS\SPS.tmc">
+				<Instance Id="#x08502000" TcSmClass="TComPlcObjDef" KeepUnrestoredLinks="2" TmcHash="{19492807-3EDA-1E0A-B484-0BA0BA5DCC96}" TmcPath="SPS\SPS.tmc">
 					<Name>SPS Instance</Name>
 					<CLSID ClassFactory="TcPlc30">{08500001-0000-0000-F000-000000000064}</CLSID>
 					<Contexts>
