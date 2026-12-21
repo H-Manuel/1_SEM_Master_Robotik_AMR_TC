@@ -1,6 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1">
-  <POU Name="FB_UdpSync" Id="{b1c2d3e4-2001-4a00-8000-000000000002}">
+  <POU Name="FB_UdpSync" Id="{b1c2d3e4-2001-4a00-8000-000000000002}" SpecialFunc="None">
     <Declaration><![CDATA[(* ============================================================================
    FB_UdpSync
    Synchronisiert GVL_Sync.aBool und GVL_Sync.aInt zyklisch per UDP-Unicast

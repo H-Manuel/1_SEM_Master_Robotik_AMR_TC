@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1">
   <GVL Name="GVL_Sync" Id="{c1d2e3f4-1001-4a00-8000-000000000001}">
     <Declaration><![CDATA[{attribute 'qualified_only'}
@@ -12,9 +12,9 @@ VAR_GLOBAL
 
 	(* AMS NetIDs der 3 SPSen (statische ADS-Route ueber Tailscale-IP einrichten) *)
 	aPeerNetId	: ARRAY[1..cMAX_PLCS] OF T_AmsNetId := [
-		'100.64.0.1.1.1',	(* SPS 1 *)
-		'100.64.0.2.1.1',	(* SPS 2 *)
-		'100.64.0.3.1.1'	(* SPS 3 *)
+		'100.127.250.72.1.1',	(* SPS 1 *)
+		'100.86.159.115.1.1',	(* SPS 2 *)
+		''	(* SPS 3 *)
 	];
 
 	(* Gemeinsame Signale im Merkerbereich (%MB) fuer direkten ADSWRITE:

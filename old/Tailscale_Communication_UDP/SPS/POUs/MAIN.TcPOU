@@ -1,6 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1">
-  <POU Name="MAIN" Id="{7a4f2924-7966-42eb-9851-074121bd2e34}">
+  <POU Name="MAIN" Id="{7a4f2924-7966-42eb-9851-074121bd2e34}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM MAIN
 VAR
 	fbSync			: FB_UdpSync;
@@ -9,8 +9,7 @@ VAR
 	bRemote2Freigabe: BOOL;
 	nRemote3Wert	: INT;
 END_VAR
-]]>
-    </Declaration>
+]]></Declaration>
     <Implementation>
       <ST><![CDATA[(* ===================================================================
    1. EIGENE SIGNALE IN GVL_Sync SCHREIBEN
