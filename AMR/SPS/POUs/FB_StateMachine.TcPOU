@@ -7,7 +7,12 @@ END_VAR
 VAR_OUTPUT
 END_VAR
 VAR
-eState	: E_StateMachine;
+	eState	: E_StateMachine;
+
+//Lamp handler
+	eLampModeAMR		: E_ModeLamp;
+	fbLampAMR		: FB_LampHandler;
+	
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -19,7 +24,8 @@ E_StateMachine.Idle:
 
 	eState := E_StateMachine.WaitButtonKitchen;
 
-E_StateMachine.WaitButtonKitchen:
+	E_StateMachine.WaitButtonKitchen:
+	eLampModeAMR := E_ModeLamp.Ready;
 
 
 
@@ -97,7 +103,9 @@ E_StateMachine.DriveToPark:
 E_StateMachine.Error:
 	;
 
-END_CASE]]></ST>
+END_CASE
+
+fbLampAMR(eLampMode := eLampModeAMR);]]></ST>
     </Implementation>
   </POU>
 </TcPlcObject>

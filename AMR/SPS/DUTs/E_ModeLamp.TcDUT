@@ -7,11 +7,13 @@
 TYPE E_ModeLamp :
 (
 	Off := 0,
-	Driving := 1,
-	In_Position := 2,
-	Loading := 3,
-	Waiting := 4,
-	Error := 5
+	Ready := 1,				//green light
+	Waiting := 2,			//yellow blinking
+	Driving := 3,		   //yellow light
+	Transfer := 4, 		   //green blinking
+	WaitingForButton := 5, //yellow and red light
+	
+	Error := 9			//red light
 );
 END_TYPE
 ]]></Declaration>

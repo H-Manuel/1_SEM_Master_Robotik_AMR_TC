@@ -1,0 +1,85 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_LampHandler" Id="{443c0258-0d86-4d3e-a232-dabb18443699}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_LampHandler
+VAR_INPUT
+	eLampMode		: E_ModeLamp;
+	tBlinkTime	: TIME := T#500MS;	(* Zeit pro Phase an/aus *)
+END_VAR
+VAR_OUTPUT
+	bGreen		: BOOL;
+	bYellow		: BOOL;
+	bRed		: BOOL;
+END_VAR
+VAR
+	tonBlink	: TON;
+	bBlinkState	: BOOL;
+	bBlink		: BOOL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[bBlink := Blinking();
+
+CASE eLampMode OF
+	
+
+	E_ModeLamp.Off:
+		bGreen 	:= FALSE;
+		bYellow := FALSE;
+		bRed 	:= FALSE;
+		
+	E_ModeLamp.Ready:			
+	//green light
+		bGreen 	:= TRUE;
+		bYellow := FALSE;
+		bRed 	:= FALSE;
+		
+	E_ModeLamp.Waiting:		
+	//yellow blinking
+		bGreen 	:= FALSE;
+		bYellow := bBlink;
+		bRed 	:= FALSE;
+		
+	E_ModeLamp.Driving:	   
+	//yellow light
+		bGreen 	:= FALSE;
+		bYellow := TRUE;
+		bRed 	:= FALSE;
+		
+	E_ModeLamp.Transfer: 		   
+	//green blinking
+		bGreen	:= bBlink;
+		bYellow := FALSE;
+		bRed 	:= FALSE;
+		
+	E_ModeLamp.WaitingForButton: 
+	//yellow and red light
+		bGreen 	:= FALSE;
+		bYellow := TRUE;
+		bRed 	:= TRUE;
+	
+	E_ModeLamp.Error:		
+	//red light
+		bGreen 	:= FALSE;
+		bYellow := FALSE;
+		bRed 	:= TRUE;
+
+END_CASE]]></ST>
+    </Implementation>
+    <Method Name="Blinking" Id="{ff33a843-810a-432b-a469-8d8d1bc7163d}">
+      <Declaration><![CDATA[METHOD Blinking : BOOL
+VAR_INPUT
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[
+
+tonBlink(IN := TRUE, PT := tBlinkTime);
+IF tonBlink.Q THEN
+	bBlinkState := NOT bBlinkState;
+	tonBlink(IN := FALSE);			(* Timer neu starten *)
+END_IF
+Blinking := bBlinkState;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
