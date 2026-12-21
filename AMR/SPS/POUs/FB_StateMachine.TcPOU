@@ -1,0 +1,103 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_StateMachine" Id="{b08ced9f-de81-45be-8048-c5f0e37406cb}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_StateMachine
+VAR_INPUT
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+eState	: E_StateMachine;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[CASE eState OF
+
+(* ===================== 0. Idle / Auftrag ===================== *)
+E_StateMachine.Idle:
+
+
+	eState := E_StateMachine.WaitButtonKitchen;
+
+E_StateMachine.WaitButtonKitchen:
+
+
+
+	eState := E_StateMachine.DriveToStationRZ;
+
+(* ===================== 1. Abholen im RZ ===================== *)
+E_StateMachine.DriveToStationRZ:
+	;
+
+E_StateMachine.CheckLoadRZ:
+	;
+
+E_StateMachine.LoadDirtyRZ:
+	;
+
+(* ===================== 2. Fahrt zur Küche ===================== *)
+E_StateMachine.DriveToDoorRZSide:
+	;
+
+E_StateMachine.OpenDoorRZSide:
+	;
+
+E_StateMachine.PassDoorRZSide:
+	;
+
+E_StateMachine.CloseDoorRZSide:
+	;
+
+E_StateMachine.DriveToStationKitchen:
+	;
+
+(* ===================== 3. Tassentausch Küche ===================== *)
+E_StateMachine.CheckDrawerKitchen:
+	;
+
+E_StateMachine.RequestUnloadKitchen:
+	;
+
+E_StateMachine.UnloadDirtyKitchen:
+	;
+
+E_StateMachine.LoadCleanKitchen:
+	;
+
+(* ===================== 4. Rückfahrt ins RZ ===================== *)
+E_StateMachine.DriveToDoorKitchenSide:
+	;
+
+E_StateMachine.OpenDoorKitchenSide:
+	;
+
+E_StateMachine.PassDoorKitchenSide:
+	;
+
+E_StateMachine.CloseDoorKitchenSide:
+	;
+
+E_StateMachine.DriveBackToStationRZ:
+	;
+
+(* ===================== 5. Abgabe im RZ ===================== *)
+E_StateMachine.CheckDrawerRZ:
+	;
+
+E_StateMachine.RequestUnloadRZ:
+	;
+
+E_StateMachine.UnloadCleanRZ:
+	;
+
+E_StateMachine.DriveToPark:
+	;
+
+(* ===================== Fehler ===================== *)
+E_StateMachine.Error:
+	;
+
+END_CASE]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

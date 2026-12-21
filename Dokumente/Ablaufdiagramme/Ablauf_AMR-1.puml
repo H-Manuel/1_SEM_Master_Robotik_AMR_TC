@@ -1,0 +1,195 @@
+@startuml Ablauf_AMR
+' ============================================================
+'  AMR-Tassenlogistik: Robotikzentrum (RZ) <-> Küche
+'  Ablauf als Grundlage für die Schrittkette in TwinCAT
+'  Timeouts werden im SPS-Code umgesetzt: jede Abfrage "…?"
+'  wartet dort, bis sie erfüllt ist oder der Timeout abläuft (= nein).
+' ============================================================
+
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundCorner 12
+skinparam shadowing false
+skinparam ArrowColor #455A64
+skinparam ActivityBorderColor #455A64
+skinparam ActivityDiamondBackgroundColor #ECEFF1
+skinparam PartitionBorderColor #B0BEC5
+skinparam PartitionFontStyle bold
+
+start
+
+repeat
+
+  ' ---------- 0. Idle / Auftrag ----------
+  partition "0. Idle / Auftrag" {
+    :Idle-Zustand
+    Statuslampe <color:#43A047>grün</color>;
+    while (Knopf an Station RZ gedrückt?) is (nein)
+    endwhile (ja)
+    :Statuslampe <color:#F9A825>gelb blinkend</color>;
+    while (Knopf an Station Küche gedrückt?) is (nein)
+    endwhile (ja)
+    :Statuslampe <color:#F9A825>gelb leuchtend</color>;
+  }
+
+  ' ---------- 1. Abholen im RZ ----------
+  partition "1. Dreckige Tassen im RZ abholen" {
+    :Fahren zu Station RZ;
+    if (Angedockt an Station RZ?) then (ja)
+    else (nein)
+      :Statuslampe <color:#B71C1C>rot</color>
+      Fehler: Andocken RZ;
+      stop
+    endif
+
+    if (Kiste auf Station RZ\nund Schublade AMR leer?) then (ja)
+    else (nein)
+      :Statuslampe <color:#B71C1C>rot</color>
+      Fehler: Keine Kiste RZ / AMR belegt;
+      stop
+    endif
+
+    :Statuslampe <color:#43A047>grün leuchtend</color>;
+    :Aktor rückwärts starten (laden);
+    :Übergabe dreckige Tassen anfordern;
+    if (Übergabe erfolgreich\nund Kiste auf AMR?) then (ja)
+      :Aktor stoppen
+      Station stoppen
+      Statuslampe <color:#F9A825>gelb leuchtend</color>;
+    else (nein)
+      :Aktor stoppen
+      Station stoppen
+      Statuslampe <color:#B71C1C>rot</color>
+      Fehler: Beladen RZ;
+      stop
+    endif
+  }
+
+  ' ---------- 2. Fahrt zur Küche ----------
+  partition "2. Fahrt zur Küche" {
+    :Fahren zu Tür (RZ-Seite);
+    if (Tür offen?) then (ja)
+    else (nein)
+      :Tür öffnen;
+      if (Tür offen?) then (ja)
+      else (nein)
+        :Statuslampe <color:#B71C1C>rot</color>
+        Fehler: Tür;
+        stop
+      endif
+    endif
+    :Durch Tür fahren;
+    :Tür schließen;
+    :Fahren zu Station Küche;
+    if (Angedockt an Station Küche?) then (ja)
+    else (nein)
+      :Statuslampe <color:#B71C1C>rot</color>
+      Fehler: Andocken Küche;
+      stop
+    endif
+  }
+
+  ' ---------- 3. Tassentausch Küche ----------
+  partition "3. Tassentausch in der Küche" {
+    if (Schublade Küche leer?) then (ja)
+    else (nein)
+      :Statuslampe <color:#B71C1C>rot</color>
+      Fehler: Schublade Küche belegt;
+      stop
+    endif
+
+    :Statuslampe <color:#43A047>grün leuchtend</color>;
+    :Übergabe dreckige Tassen anfordern;
+    if (Übergabe bestätigt?) then (ja)
+    else (nein)
+      :Statuslampe <color:#B71C1C>rot</color>
+      Fehler: Keine Bestätigung Küche;
+      stop
+    endif
+    :Aktor vorwärts starten (entladen);
+    if (Übergabe erfolgreich\nund Schublade AMR leer?) then (ja)
+      :Aktor stoppen
+      Station stoppen;
+    else (nein)
+      :Aktor stoppen
+      Station stoppen
+      Statuslampe <color:#B71C1C>rot</color>
+      Fehler: Entladen Küche;
+      stop
+    endif
+
+    :Aktor rückwärts starten (laden);
+    :Übergabe saubere Tassen anfordern;
+    if (Übergabe erfolgreich\nund Kiste auf AMR?) then (ja)
+      :Aktor stoppen
+      Station stoppen
+      Statuslampe <color:#F9A825>gelb leuchtend</color>;
+    else (nein)
+      :Aktor stoppen
+      Station stoppen
+      Statuslampe <color:#B71C1C>rot</color>
+      Fehler: Beladen Küche;
+      stop
+    endif
+  }
+
+  ' ---------- 4. Rückfahrt ins RZ ----------
+  partition "4. Rückfahrt ins RZ" {
+    :Fahren zu Tür (Küchen-Seite);
+    if (Tür offen?) then (ja)
+    else (nein)
+      :Tür öffnen;
+      if (Tür offen?) then (ja)
+      else (nein)
+        :Statuslampe <color:#B71C1C>rot</color>
+        Fehler: Tür;
+        stop
+      endif
+    endif
+    :Durch Tür fahren;
+    :Tür schließen;
+    :Fahren zu Station RZ;
+    if (Angedockt an Station RZ?) then (ja)
+    else (nein)
+      :Statuslampe <color:#B71C1C>rot</color>
+      Fehler: Andocken RZ;
+      stop
+    endif
+  }
+
+  ' ---------- 5. Abgabe im RZ ----------
+  partition "5. Saubere Tassen im RZ abgeben" {
+    if (Schublade RZ leer?) then (ja)
+    else (nein)
+      :Statuslampe <color:#B71C1C>rot</color>
+      Fehler: Schublade RZ belegt;
+      stop
+    endif
+
+    :Statuslampe <color:#43A047>grün leuchtend</color>;
+    :Übergabe saubere Tassen anfordern;
+    if (Übergabe bestätigt?) then (ja)
+    else (nein)
+      :Statuslampe <color:#B71C1C>rot</color>
+      Fehler: Keine Bestätigung RZ;
+      stop
+    endif
+    :Aktor vorwärts starten (entladen);
+    if (Übergabe erfolgreich\nund Schublade AMR leer?) then (ja)
+      :Aktor stoppen
+      Station stoppen
+      Statuslampe <color:#F9A825>gelb leuchtend</color>;
+    else (nein)
+      :Aktor stoppen
+      Station stoppen
+      Statuslampe <color:#B71C1C>rot</color>
+      Fehler: Entladen RZ;
+      stop
+    endif
+
+    :Fahren in Parkposition;
+  }
+
+repeat while (zurück in Idle)
+
+@enduml

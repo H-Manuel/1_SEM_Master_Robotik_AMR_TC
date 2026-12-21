@@ -1,0 +1,49 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_StateMachine" Id="{83293a31-1330-48c4-85e9-0809f2101ab6}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_StateMachine :
+(
+	(* 0. Idle / Auftrag *)
+	Idle                  := 0,    (* Lampe grün, warten auf Knopf RZ *)
+	WaitButtonKitchen     := 10,   (* Lampe gelb blinkend, warten auf Knopf Küche *)
+
+	(* 1. Dreckige Tassen im RZ abholen *)
+	DriveToStationRZ      := 100,  (* fahren + Angedockt? *)
+	CheckLoadRZ           := 110,  (* Kiste auf Station RZ und Schublade AMR leer? *)
+	LoadDirtyRZ           := 120,  (* Aktor rückwärts + Übergabe anfordern *)
+
+	(* 2. Fahrt zur Küche *)
+	DriveToDoorRZSide     := 200,
+	OpenDoorRZSide        := 210,  (* Tür offen? sonst öffnen *)
+	PassDoorRZSide        := 220,
+	CloseDoorRZSide       := 230,
+	DriveToStationKitchen := 240,  (* fahren + Angedockt? *)
+
+	(* 3. Tassentausch Küche *)
+	CheckDrawerKitchen    := 300,  (* Schublade Küche leer? *)
+	RequestUnloadKitchen  := 310,  (* Übergabe anfordern, warten auf Bestätigung *)
+	UnloadDirtyKitchen    := 320,  (* Aktor vorwärts *)
+	LoadCleanKitchen      := 330,  (* Aktor rückwärts + Übergabe saubere Tassen *)
+
+	(* 4. Rückfahrt ins RZ *)
+	DriveToDoorKitchenSide := 400,
+	OpenDoorKitchenSide    := 410,
+	PassDoorKitchenSide    := 420,
+	CloseDoorKitchenSide   := 430,
+	DriveBackToStationRZ   := 440, (* fahren + Angedockt? *)
+
+	(* 5. Saubere Tassen im RZ abgeben *)
+	CheckDrawerRZ         := 500,  (* Schublade RZ leer? *)
+	RequestUnloadRZ       := 510,  (* Übergabe anfordern, warten auf Bestätigung *)
+	UnloadCleanRZ         := 520,  (* Aktor vorwärts *)
+	DriveToPark           := 530,
+
+	(* Fehler *)
+	Error                 := 999   (* Aktor + Station stoppen, Lampe rot, warten auf Quittierung *)
+);
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>
