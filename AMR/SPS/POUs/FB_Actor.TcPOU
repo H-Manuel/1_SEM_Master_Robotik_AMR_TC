@@ -3,8 +3,17 @@
   <POU Name="FB_Actor" Id="{24fe5eea-f7c6-4ebe-b184-f8478391621f}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Actor
 VAR_INPUT
+	bStart 		: BOOL;
+	bReset 		: BOOL;
+
+	
+	
 END_VAR
 VAR_OUTPUT
+	bBusy 		: BOOL;
+	bDone 		: BOOL;
+	bError 		: BOOL;
+	sErrorText : WSTRING;
 END_VAR
 VAR
 END_VAR
@@ -18,7 +27,14 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[]]></ST>
+        <ST><![CDATA[
+
+
+
+
+
+MoveBackward := TRUE;
+]]></ST>
       </Implementation>
     </Method>
     <Method Name="MoveForward" Id="{949a4d95-cd48-4635-af59-f53e3cde3019}">
@@ -27,7 +43,13 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[]]></ST>
+        <ST><![CDATA[
+
+
+
+
+MoveForward := TRUE;
+]]></ST>
       </Implementation>
     </Method>
     <Method Name="Stop" Id="{041527db-2676-4bfd-9740-a1d03011f091}">
@@ -36,7 +58,10 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[]]></ST>
+        <ST><![CDATA[
+
+Stop := TRUE;
+]]></ST>
       </Implementation>
     </Method>
   </POU>

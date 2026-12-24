@@ -3,8 +3,15 @@
   <POU Name="FB_StateMachine" Id="{b08ced9f-de81-45be-8048-c5f0e37406cb}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_StateMachine
 VAR_INPUT
+	bStart 		: BOOL;
+	bReset 		: BOOL;
+	
 END_VAR
 VAR_OUTPUT
+	bBusy 		: BOOL;
+	bDone 		: BOOL;
+	bError 		: BOOL;
+	sErrorText 	: WSTRING;
 END_VAR
 VAR
 	eState	: E_StateMachine;
@@ -101,7 +108,12 @@ E_StateMachine.DriveToPark:
 
 (* ===================== Fehler ===================== *)
 E_StateMachine.Error:
-	;
+
+	ADSLOGSTR(
+		msgCtrlMask := ADSLOG_MSGTYPE_ERROR,
+		msgFmtStr   := 'AMR Fehler: %s',
+		strArg      := sErrorText);
+;
 
 END_CASE
 

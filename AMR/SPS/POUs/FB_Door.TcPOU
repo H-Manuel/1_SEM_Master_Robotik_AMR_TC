@@ -3,8 +3,15 @@
   <POU Name="FB_Door" Id="{961def00-79d1-42a7-9d7b-97b826f7e1d3}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_Door
 VAR_INPUT
+	bStart 		: BOOL;
+	bReset 		: BOOL;
 END_VAR
 VAR_OUTPUT
+	bBusy 		: BOOL;
+	bDone 		: BOOL;
+	bError 		: BOOL;
+	sErrorText 	: WSTRING;
+	
 END_VAR
 VAR
 END_VAR
@@ -18,7 +25,10 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[]]></ST>
+        <ST><![CDATA[
+
+Close := TRUE;
+]]></ST>
       </Implementation>
     </Method>
     <Method Name="Open" Id="{0c2659d8-bebf-49ef-bca2-39b10e1c6fb7}">
@@ -27,7 +37,11 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[]]></ST>
+        <ST><![CDATA[
+
+
+Open := TRUE;
+]]></ST>
       </Implementation>
     </Method>
   </POU>
