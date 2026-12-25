@@ -1,13 +1,38 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1">
-  <POU Name="MAIN" Id="{a65a8485-97e7-45a0-a465-6dd86a24a3f4}">
+  <POU Name="MAIN" Id="{a65a8485-97e7-45a0-a465-6dd86a24a3f4}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM MAIN
 VAR
-END_VAR
-]]>
-    </Declaration>
+	fbSync			: FB_AdsSync;
+	fbreadvar		:FB_Read_Variables;
+	fbwritevar		:FB_Write_Variables;
+	SPSAMR			:ST_SyncedVariables;
+	SPS2			:ST_SyncedVariables;
+	SPS3			:ST_SyncedVariables;
+END_VAR]]></Declaration>
     <Implementation>
-      <ST><![CDATA[]]></ST>
+      <ST><![CDATA[(* ===================================================================
+   1. EIGENE SIGNALE IN GVL_Sync SCHREIBEN
+      Wichtig: Jede SPS beschreibt nur ihren eigenen Slot [GVL_Sync.nLocalId]!
+      Fuer SPS 2 / SPS 3 nur GVL_Sync.nLocalId in GVL_Sync auf 2 bzw. 3 setzen.
+   =================================================================== *)
+   
+  
+fbSync(
+	bEnable       := TRUE,
+	tSendInterval := T#200ms,
+	tPeerTimeout  := T#3s
+);
+
+fbreadvar(stSPS1:= SPSAMR, stSPS2:= SPS2, stSPS3:= SPS3); 
+
+
+//Main
+SPSAMR.bOnline:=TRUE;
+//hier sachen machen
+
+fbwritevar(stlocalSPS:= SPSAMR);
+]]></ST>
     </Implementation>
   </POU>
 </TcPlcObject>

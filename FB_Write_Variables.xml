@@ -1,0 +1,104 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0200">
+  <fileHeader companyName="Beckhoff Automation GmbH" productName="TwinCAT PLC Control" productVersion="3.5.21.61" creationDateTime="2026-12-25T12:29:43.8574904" />
+  <contentHeader name="SPS" modificationDateTime="2026-12-25T12:29:43.8574904">
+    <coordinateInfo>
+      <fbd>
+        <scaling x="1" y="1" />
+      </fbd>
+      <ld>
+        <scaling x="1" y="1" />
+      </ld>
+      <sfc>
+        <scaling x="1" y="1" />
+      </sfc>
+    </coordinateInfo>
+    <addData>
+      <data name="http://www.3s-software.com/plcopenxml/projectinformation" handleUnknown="implementation">
+        <ProjectInformation />
+      </data>
+    </addData>
+  </contentHeader>
+  <types>
+    <dataTypes />
+    <pous>
+      <pou name="FB_Write_Variables" pouType="functionBlock">
+        <interface>
+          <inputVars>
+            <variable name="stlocalSPS">
+              <type>
+                <derived name="ST_SyncedVariables" />
+              </type>
+            </variable>
+            <addData>
+              <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+                <InterfaceAsPlainText>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_Write_Variables
+VAR_INPUT
+	stlocalSPS: ST_SyncedVariables;
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+END_VAR
+</xhtml>
+                </InterfaceAsPlainText>
+              </data>
+            </addData>
+          </inputVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">GVL_Sync.aBool[GVL_Sync.nLocalId, 0]  := stlocalSPS.bOnline;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 1]  := stlocalSPS.bReady;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 2]  := stlocalSPS.bRobotAtStation;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 3]  := stlocalSPS.bRobotRequested;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 4]  := stlocalSPS.bDirtyCupsPresent;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 5]  := stlocalSPS.bCleanCupsPresent;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 6]  := stlocalSPS.bCompartment1Loading;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 7]  := stlocalSPS.bCompartment1Unloading;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 8]  := stlocalSPS.bCompartment2Loading;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 9]  := stlocalSPS.bCompartment2Unloading;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 10] := stlocalSPS.bCompartment1Loaded;
+GVL_Sync.aBool[GVL_Sync.nLocalId, 11] := stlocalSPS.bCompartment2Loaded;
+
+GVL_Sync.aint[GVL_Sync.nLocalId, 0]   := stlocalSPS.nComp1LoadingState;
+GVL_Sync.aint[GVL_Sync.nLocalId, 1]   := stlocalSPS.nComp1UnloadingState;
+GVL_Sync.aint[GVL_Sync.nLocalId, 2]   := stlocalSPS.nComp2LoadingState;
+GVL_Sync.aint[GVL_Sync.nLocalId, 3]   := stlocalSPS.nComp2UnloadingState;
+
+GVL_Sync.aint[GVL_Sync.nLocalId, 15]  := stlocalSPS.nErrorCode;</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+            <InterfaceAsPlainText>
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_Write_Variables
+VAR_INPUT
+	stlocalSPS: ST_SyncedVariables;
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+END_VAR
+</xhtml>
+            </InterfaceAsPlainText>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>2adb2f5c-d9bf-4daa-a4d1-e8586accf4ba</ObjectId>
+          </data>
+        </addData>
+      </pou>
+    </pous>
+  </types>
+  <instances>
+    <configurations />
+  </instances>
+  <addData>
+    <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
+      <ProjectStructure>
+        <Object Name="FB_Write_Variables" ObjectId="2adb2f5c-d9bf-4daa-a4d1-e8586accf4ba" />
+      </ProjectStructure>
+    </data>
+  </addData>
+</project>
