@@ -6,8 +6,7 @@ VAR_INPUT
 	bStart 		: BOOL;
 	bReset 		: BOOL;
 	
-	bBox1 : BOOL;	// Kiste in Fach 1 (dreckig)
-	bBox2 : BOOL;	// Kiste in Fach 2 (sauber)
+
 	
 	//Kommunikation
 	stStations      : ST_SyncedVariables;  // nur lesen
@@ -16,6 +15,9 @@ VAR_INPUT
 	bDoorOnline     : BOOL;
 	bDocked         : BOOL;
 	bButton         : BOOL;
+	
+	bBox1 : BOOL;	// Kiste in Fach 1 (dreckig)
+	bBox2 : BOOL;	// Kiste in Fach 2 (sauber)
 	
 END_VAR
 VAR_OUTPUT
@@ -35,27 +37,31 @@ END_VAR
 
 
 VAR
+	// ===== Einstellwerte (online änderbar) =====
+	tTimeoutTransfer : TIME := T#30S;	// Timeout für alle Übergaben
+	tBlinkTime       : TIME := T#500MS;	// Lampe: Zeit pro Phase an/aus
+
+	// ===== Timer Übergaben =====
+	tonTransfer : TON;
+	eLastState  : E_StateMachine;	// Schritt im letzten Zyklus
+
 	eState	: E_StateMachine;
 
 //Lamp handler
 	eLampModeAMR		: E_ModeLamp;
 	fbLampAMR		: FB_LampHandler;
 	
-		eLastState : E_StateMachine;
 	fbActor1   : FB_Actor;	// Fach 1
 	fbActor2   : FB_Actor;	// Fach 2
 	rtButton   : R_TRIG;
-	tonStep    : TON;		// Timeout Übergabe / Tür
-	tonDrive   : TON;		// Timeout Fahren
 	
 END_VAR
 ]]></Declaration>
     <Implementation>
       <ST><![CDATA[rtButton(CLK := bButton);
 
-// Timer starten bei jedem Schrittwechsel neu
-tonStep(IN := eState = eLastState, PT := T#30S);
-tonDrive(IN := eState = eLastState, PT := T#2M);
+// Timer startet bei jedem Schrittwechsel neu, ausgewertet nur bei den Übergaben
+tonTransfer(IN := eState = eLastState, PT := tTimeoutTransfer);
 eLastState := eState;
 
 // Eigenen Status an die anderen SPSen melden
@@ -86,17 +92,11 @@ E_StateMachine.DriveToStationRZ:
 	eLampModeAMR := E_ModeLamp.Driving;
 	IF bDocked THEN
 		eState := E_StateMachine.CheckLoadRZ;
-	ELSIF tonDrive.Q THEN
-		sErrorText := 'Andocken RZ';
-		eState := E_StateMachine.Error;
 	END_IF
 
 E_StateMachine.CheckLoadRZ:
 	IF stStations.bDirtyCupsPresent AND NOT bBox1 AND NOT bBox2 THEN
 		eState := E_StateMachine.LoadDirtyRZ;
-	ELSIF tonStep.Q THEN
-		sErrorText := 'Keine Kiste RZ / AMR belegt';
-		eState := E_StateMachine.Error;
 	END_IF
 
 E_StateMachine.LoadDirtyRZ:
@@ -107,8 +107,8 @@ E_StateMachine.LoadDirtyRZ:
 		fbActor1.Stop();
 		stAMR.bCompartment1Loading := FALSE;					// Station stoppt
 		eState := E_StateMachine.DriveToDoorRZSide;
-	ELSIF tonStep.Q THEN
-		sErrorText := 'Beladen RZ';
+	ELSIF tonTransfer.Q THEN
+		sErrorText := 'Timeout Beladen RZ';
 		eState := E_StateMachine.Error;
 	END_IF
 
@@ -124,9 +124,6 @@ E_StateMachine.OpenDoorRZSide:
 	stAMR.bRobotRequested := TRUE;								// Tür öffnen und offen halten
 	IF bDoorOnline AND stDoor.bReady THEN						// Tür ist offen
 		eState := E_StateMachine.PassDoorRZSide;
-	ELSIF tonStep.Q THEN
-		sErrorText := 'Tuer oeffnet nicht';
-		eState := E_StateMachine.Error;
 	END_IF
 
 E_StateMachine.PassDoorRZSide:
@@ -140,26 +137,17 @@ E_StateMachine.CloseDoorRZSide:
 	stAMR.bRobotRequested := FALSE;								// Tür schließen
 	IF NOT stDoor.bReady THEN
 		eState := E_StateMachine.DriveToStationKitchen;
-	ELSIF tonStep.Q THEN
-		sErrorText := 'Tuer schliesst nicht';
-		eState := E_StateMachine.Error;
 	END_IF
 
 E_StateMachine.DriveToStationKitchen:
 	IF bDocked THEN
 		eState := E_StateMachine.CheckDrawerKitchen;
-	ELSIF tonDrive.Q THEN
-		sErrorText := 'Andocken Kueche';
-		eState := E_StateMachine.Error;
 	END_IF
 
 (* ===================== 3. Tassentausch Küche ===================== *)
 E_StateMachine.CheckDrawerKitchen:
 	IF NOT stStations.bCompartment1Loaded THEN					// Schublade Küche leer
 		eState := E_StateMachine.RequestUnloadKitchen;
-	ELSIF tonStep.Q THEN
-		sErrorText := 'Schublade Kueche belegt';
-		eState := E_StateMachine.Error;
 	END_IF
 
 E_StateMachine.RequestUnloadKitchen:
@@ -167,9 +155,6 @@ E_StateMachine.RequestUnloadKitchen:
 	stAMR.bCompartment1Unloading := TRUE;						// Übergabe anfordern
 	IF stStations.bCompartment1Loading THEN						// Station bestätigt
 		eState := E_StateMachine.UnloadDirtyKitchen;
-	ELSIF tonStep.Q THEN
-		sErrorText := 'Keine Bestaetigung Kueche';
-		eState := E_StateMachine.Error;
 	END_IF
 
 E_StateMachine.UnloadDirtyKitchen:
@@ -178,8 +163,8 @@ E_StateMachine.UnloadDirtyKitchen:
 		fbActor1.Stop();
 		stAMR.bCompartment1Unloading := FALSE;
 		eState := E_StateMachine.LoadCleanKitchen;
-	ELSIF tonStep.Q THEN
-		sErrorText := 'Entladen Kueche';
+	ELSIF tonTransfer.Q THEN
+		sErrorText := 'Timeout Entladen Kueche';
 		eState := E_StateMachine.Error;
 	END_IF
 
@@ -190,8 +175,8 @@ E_StateMachine.LoadCleanKitchen:
 		fbActor2.Stop();
 		stAMR.bCompartment2Loading := FALSE;
 		eState := E_StateMachine.DriveToDoorKitchenSide;
-	ELSIF tonStep.Q THEN
-		sErrorText := 'Beladen Kueche';
+	ELSIF tonTransfer.Q THEN
+		sErrorText := 'Timeout Beladen Kueche';
 		eState := E_StateMachine.Error;
 	END_IF
 
@@ -207,9 +192,6 @@ E_StateMachine.OpenDoorKitchenSide:
 	stAMR.bRobotRequested := TRUE;
 	IF bDoorOnline AND stDoor.bReady THEN
 		eState := E_StateMachine.PassDoorKitchenSide;
-	ELSIF tonStep.Q THEN
-		sErrorText := 'Tuer oeffnet nicht';
-		eState := E_StateMachine.Error;
 	END_IF
 
 E_StateMachine.PassDoorKitchenSide:
@@ -223,26 +205,17 @@ E_StateMachine.CloseDoorKitchenSide:
 	stAMR.bRobotRequested := FALSE;
 	IF NOT stDoor.bReady THEN
 		eState := E_StateMachine.DriveBackToStationRZ;
-	ELSIF tonStep.Q THEN
-		sErrorText := 'Tuer schliesst nicht';
-		eState := E_StateMachine.Error;
 	END_IF
 
 E_StateMachine.DriveBackToStationRZ:
 	IF bDocked THEN
 		eState := E_StateMachine.CheckDrawerRZ;
-	ELSIF tonDrive.Q THEN
-		sErrorText := 'Andocken RZ';
-		eState := E_StateMachine.Error;
 	END_IF
 
 (* ===================== 5. Abgabe im RZ ===================== *)
 E_StateMachine.CheckDrawerRZ:
 	IF NOT stStations.bCompartment2Loaded THEN					// Schublade RZ leer
 		eState := E_StateMachine.RequestUnloadRZ;
-	ELSIF tonStep.Q THEN
-		sErrorText := 'Schublade RZ belegt';
-		eState := E_StateMachine.Error;
 	END_IF
 
 E_StateMachine.RequestUnloadRZ:
@@ -250,9 +223,6 @@ E_StateMachine.RequestUnloadRZ:
 	stAMR.bCompartment2Unloading := TRUE;
 	IF stStations.bCompartment2Loading THEN						// Station bestätigt
 		eState := E_StateMachine.UnloadCleanRZ;
-	ELSIF tonStep.Q THEN
-		sErrorText := 'Keine Bestaetigung RZ';
-		eState := E_StateMachine.Error;
 	END_IF
 
 E_StateMachine.UnloadCleanRZ:
@@ -261,8 +231,8 @@ E_StateMachine.UnloadCleanRZ:
 		fbActor2.Stop();
 		stAMR.bCompartment2Unloading := FALSE;
 		eState := E_StateMachine.DriveToPark;
-	ELSIF tonStep.Q THEN
-		sErrorText := 'Entladen RZ';
+	ELSIF tonTransfer.Q THEN
+		sErrorText := 'Timeout Entladen RZ';
 		eState := E_StateMachine.Error;
 	END_IF
 
@@ -286,14 +256,9 @@ E_StateMachine.Error:
 	stAMR.bCompartment2Unloading := FALSE;
 	stAMR.bRobotRequested        := FALSE;
 
-	IF NOT bError THEN											// nur einmal loggen
-		bError := TRUE;
-		stAMR.nErrorCode := 1;
-		ADSLOGSTR(
-			msgCtrlMask := ADSLOG_MSGTYPE_ERROR,
-			msgFmtStr   := 'AMR Fehler: %s',
-			strArg      := sErrorText);
-	ELSIF rtButton.Q OR bReset THEN								// quittieren
+	bError := TRUE;
+	stAMR.nErrorCode := 1;
+	IF rtButton.Q OR bReset THEN								// quittieren
 		bError := FALSE;
 		sErrorText := '';
 		stAMR.nErrorCode := 0;
@@ -303,7 +268,8 @@ E_StateMachine.Error:
 END_CASE
 
 fbLampAMR(
-	eLampMode := eLampModeAMR,
+	eLampMode  := eLampModeAMR,
+	tBlinkTime := tBlinkTime,
 	bGreen    => GVL_IO.bLampGreen,
 	bYellow   => GVL_IO.bLampYellow,
 	bRed      => GVL_IO.bLampRed);]]></ST>

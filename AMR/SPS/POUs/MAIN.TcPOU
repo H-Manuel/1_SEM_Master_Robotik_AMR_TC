@@ -3,6 +3,10 @@
   <POU Name="MAIN" Id="{caae6ff9-b1a8-45c6-bf35-66335f0659e7}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM MAIN
 VAR
+	// ===== Einstellwerte (online änderbar) =====
+	tSendInterval	: TIME := T#200MS;	// Sendeintervall ADS
+	tPeerTimeout	: TIME := T#3S;		// danach gilt eine SPS als offline
+
 	fbSync			: FB_AdsSync;
 	fbreadvar		:FB_Read_Variables;
 	fbwritevar		:FB_Write_Variables;
@@ -12,6 +16,7 @@ VAR
 
 	bBox2: BOOL;
 	bBox1: BOOL;
+	fbStateMachine : FB_StateMachine;
 END_VAR]]></Declaration>
     <Implementation>
       <ST><![CDATA[(* ===================================================================
@@ -23,8 +28,8 @@ END_VAR]]></Declaration>
   
 fbSync(
 	bEnable       := TRUE,
-	tSendInterval := T#200ms,
-	tPeerTimeout  := T#3s
+	tSendInterval := tSendInterval,
+	tPeerTimeout  := tPeerTimeout
 );
 
 fbreadvar(stSPS1:= SPSAMR, stSPS2:= SPS2, stSPS3:= SPS3); 
@@ -41,9 +46,9 @@ fbStateMachine(                                                // 2. Logik
 	bStationsOnline := GVL_Sync.abOnline[2],
 	bDoorOnline     := GVL_Sync.abOnline[3],
 	bDocked         := GVL_IO.bSwitchStation,
-	bButton         := GVL_IO.bButton),
+	bButton         := GVL_IO.bButton,
 	bBox1           := GVL_IO.bLightBarrier1,
-	bBox2           := GVL_IO.bLightBarrier2
+	bBox2           := GVL_IO.bLightBarrier2)
 ;
 
 
