@@ -1,13 +1,55 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1">
-  <POU Name="MAIN" Id="{caae6ff9-b1a8-45c6-bf35-66335f0659e7}">
+  <POU Name="MAIN" Id="{caae6ff9-b1a8-45c6-bf35-66335f0659e7}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM MAIN
 VAR
-END_VAR
-]]>
-    </Declaration>
+	fbSync			: FB_AdsSync;
+	fbreadvar		:FB_Read_Variables;
+	fbwritevar		:FB_Write_Variables;
+	SPSAMR			:ST_SyncedVariables;
+	SPS2			:ST_SyncedVariables;	//Station
+	SPS3			:ST_SyncedVariables;	//Tür
+
+	bBox2: BOOL;
+	bBox1: BOOL;
+END_VAR]]></Declaration>
     <Implementation>
-      <ST><![CDATA[]]></ST>
+      <ST><![CDATA[(* ===================================================================
+   1. EIGENE SIGNALE IN GVL_Sync SCHREIBEN
+      Wichtig: Jede SPS beschreibt nur ihren eigenen Slot [GVL_Sync.nLocalId]!
+      Fuer SPS 2 / SPS 3 nur GVL_Sync.nLocalId in GVL_Sync auf 2 bzw. 3 setzen.
+   =================================================================== *)
+   
+  
+fbSync(
+	bEnable       := TRUE,
+	tSendInterval := T#200ms,
+	tPeerTimeout  := T#3s
+);
+
+fbreadvar(stSPS1:= SPSAMR, stSPS2:= SPS2, stSPS3:= SPS3); 
+
+
+//Main
+SPSAMR.bOnline:=TRUE;
+//hier sachen machen
+
+fbStateMachine(                                                // 2. Logik
+	stAMR           := SPSAMR,
+	stStations      := SPS2,
+	stDoor          := SPS3,
+	bStationsOnline := GVL_Sync.abOnline[2],
+	bDoorOnline     := GVL_Sync.abOnline[3],
+	bDocked         := GVL_IO.bSwitchStation,
+	bButton         := GVL_IO.bButton),
+	bBox1           := GVL_IO.bLightBarrier1,
+	bBox2           := GVL_IO.bLightBarrier2
+;
+
+
+
+fbwritevar(stlocalSPS:= SPSAMR);
+]]></ST>
     </Implementation>
   </POU>
 </TcPlcObject>

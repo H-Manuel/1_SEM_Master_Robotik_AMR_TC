@@ -23,7 +23,26 @@
     <Compile Include="DUTs\E_StateMachine.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="DUTs\ST_SyncedVariables.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="GVLs\GVL_IO.TcGVL">
+      <SubType>Code</SubType>
+      <LinkAlways>true</LinkAlways>
+    </Compile>
+    <Compile Include="GVLs\GVL_Sync.TcGVL">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="PlcTask.TcTTO">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="POUs\communication\FB_AdsSync.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="POUs\communication\FB_Read_Variables.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="POUs\communication\FB_Write_Variables.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="POUs\FB_Actor.TcPOU">
@@ -45,6 +64,7 @@
   <ItemGroup>
     <Folder Include="DUTs" />
     <Folder Include="GVLs" />
+    <Folder Include="POUs\communication" />
     <Folder Include="VISUs" />
     <Folder Include="POUs" />
   </ItemGroup>
