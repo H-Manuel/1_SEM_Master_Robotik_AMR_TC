@@ -1,0 +1,113 @@
+@startuml Ablauf_Station1
+' ============================================================
+'  AMR-Tassenlogistik: Station Robotikzentrum (RZ)
+'  Ablauf als Grundlage für die Schrittkette in TwinCAT
+'  Fach 1 = unten, dreckige Tassen
+'  Fach 2 = oben, saubere Tassen
+'  Warteschleifen (while) laufen ohne Timeout.
+'  Abfragen mit Fehlerzweig (if) warten, bis sie erfüllt sind
+'  oder der Timeout abläuft (= nein).
+' ============================================================
+
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundCorner 12
+skinparam shadowing false
+skinparam ArrowColor #455A64
+skinparam ActivityBorderColor #455A64
+skinparam ActivityDiamondBackgroundColor #ECEFF1
+skinparam PartitionBorderColor #B0BEC5
+skinparam PartitionFontStyle bold
+skinparam NoteBackgroundColor #FFF8E1
+skinparam NoteBorderColor #FFB300
+
+start
+note right
+  **Läuft dauerhaft, in jedem Zyklus**
+  Lichtschranke unten → bCompartment1Loaded
+  Lichtschranke oben → bCompartment2Loaded
+end note
+
+repeat
+
+  ' ---------- 0. Idle ----------
+  :Idle-Zustand
+  Statuslampe <color:#43A047>grün</color>
+  Ventil 1 und 2 geschlossen;
+
+  ' ---------- 1. Saubere Tassen entnehmen ----------
+  if (Knopf lang (5 s)\nund Fach 2 befüllt?) then (ja)
+    partition "1. Saubere Tassen entnehmen" {
+      :Ventil 2 (oben) öffnen
+      Statuslampe <color:#43A047>grün blinkend</color>;
+      while (Kiste aus Fach 2 entnommen?) is (nein)
+      endwhile (ja)
+      :5 min warten;
+      :Ventil 2 schließen;
+    }
+
+  ' ---------- 2. Dreckige Tassen einlegen ----------
+  (nein) elseif (Knopf lang (5 s)\nund Fach 1 leer?) then (ja)
+    partition "2. Dreckige Tassen einlegen" {
+      :Ventil 1 (unten) öffnen
+      Statuslampe <color:#43A047>grün blinkend</color>;
+      while (Kiste in Fach 1 erkannt?) is (nein)
+      endwhile (ja)
+      :20 s warten;
+      :Ventil 1 schließen;
+    }
+
+  ' ---------- 3. AMR rufen und Kisten tauschen ----------
+  (nein) elseif (Knopf kurz, Fach 1 befüllt\nund Fach 2 leer?) then (ja)
+    partition "3. AMR rufen und Kisten tauschen" {
+      :AMR rufen
+      (bRobotRequested = TRUE)
+      Statuslampe <color:#F9A825>gelb blinkend</color>;
+      while (AMR angedockt?) is (nein)
+      endwhile (ja)
+      :Ruf zurücknehmen
+      (bRobotRequested = FALSE)
+      Statuslampe <color:#F9A825>gelb leuchtend</color>;
+
+      while (AMR fordert dreckige Tassen an?) is (nein)
+      endwhile (ja)
+      :Statuslampe <color:#43A047>grün blinkend</color>
+      Ventil 1 (unten) öffnen;
+      :Aktor Fach 1 starten (abgeben);
+      if (Fach 1 leer\nund Kiste auf AMR?) then (ja)
+        :Aktor Fach 1 stoppen;
+        :Ventil 1 schließen
+        Statuslampe <color:#F9A825>gelb leuchtend</color>;
+      else (nein)
+        :Aktor Fach 1 stoppen
+        Ventil 1 bleibt offen bis quittiert
+        Statuslampe <color:#B71C1C>rot</color>
+        Fehler: Abgabe RZ;
+        stop
+      endif
+
+      while (AMR will saubere Tassen abgeben?) is (nein)
+      endwhile (ja)
+      :Statuslampe <color:#43A047>grün blinkend</color>
+      Ventil 2 (oben) öffnen;
+      :Aktor Fach 2 starten (annehmen)
+      Übergabe bestätigen;
+      if (Fach 2 befüllt?) then (ja)
+        :Aktor Fach 2 stoppen
+        Bestätigung zurücknehmen;
+        :Ventil 2 schließen;
+      else (nein)
+        :Aktor Fach 2 stoppen
+        Bestätigung zurücknehmen
+        Ventil 2 bleibt offen bis quittiert
+        Statuslampe <color:#B71C1C>rot</color>
+        Fehler: Annahme RZ;
+        stop
+      endif
+    }
+  else (nein)
+  endif
+
+repeat while (zurück in Idle)
+
+@enduml

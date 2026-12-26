@@ -1,0 +1,136 @@
+@startuml Ablauf_Station1
+' ============================================================
+'  AMR-Tassenlogistik: Stationen Robotikzentrum (RZ) und Küche
+'  Ablauf als Grundlage für die Schrittkette in TwinCAT
+'  Eine SPS steuert beide Stationen.
+'  Fach 1 = dreckige Tassen, Fach 2 = saubere Tassen
+'  Warteschleifen (while) laufen ohne Timeout.
+'  Abfragen mit Fehlerzweig (if) warten, bis sie erfüllt sind
+'  oder der Timeout abläuft (= nein).
+' ============================================================
+
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam roundCorner 12
+skinparam shadowing false
+skinparam ArrowColor #455A64
+skinparam ActivityBorderColor #455A64
+skinparam ActivityDiamondBackgroundColor #ECEFF1
+skinparam PartitionBorderColor #B0BEC5
+skinparam PartitionFontStyle bold
+
+start
+
+repeat
+
+  ' ---------- 0. Idle / Auftrag ----------
+  partition "0. Idle / Auftrag" {
+    :Idle-Zustand
+    Statuslampen RZ und Küche <color:#43A047>grün</color>;
+    while (Knopf RZ gedrückt\nund Kiste auf Station RZ?) is (nein)
+    endwhile (ja)
+    :Dreckige Tassen melden
+    (bDirtyCupsPresent = TRUE)
+    Statuslampen <color:#F9A825>gelb blinkend</color>;
+    while (Knopf Küche gedrückt\nund Kiste auf Station Küche?) is (nein)
+    endwhile (ja)
+    :Saubere Tassen melden
+    (bCleanCupsPresent = TRUE)
+    Statuslampen <color:#F9A825>gelb leuchtend</color>;
+  }
+
+  ' ---------- 1. Abgabe dreckige Tassen im RZ ----------
+  partition "1. Dreckige Tassen im RZ abgeben" {
+    while (AMR fordert dreckige Tassen an?\n(AMR: bCompartment1Loading)) is (nein)
+    endwhile (ja)
+    :Statuslampe RZ <color:#43A047>grün leuchtend</color>;
+    :Aktor RZ vorwärts starten (abgeben);
+    if (AMR hat Kiste übernommen\nund Station RZ leer?) then (ja)
+      :Aktor RZ stoppen
+      bDirtyCupsPresent = FALSE
+      Statuslampe RZ <color:#F9A825>gelb leuchtend</color>;
+    else (nein)
+      :Aktor RZ stoppen
+      Statuslampe RZ <color:#B71C1C>rot</color>
+      Fehler: Abgabe RZ;
+      stop
+    endif
+  }
+
+  ' ---------- 2. Tassentausch Küche ----------
+  partition "2. Tassentausch in der Küche" {
+    while (Schublade Küche leer?) is (nein)
+      :Schublade belegt melden
+      (bCompartment1Loaded = TRUE)
+      Statuslampe Küche <color:#F9A825>gelb blinkend</color>;
+    endwhile (ja)
+    :Schublade frei melden
+    (bCompartment1Loaded = FALSE)
+    Statuslampe Küche <color:#F9A825>gelb leuchtend</color>;
+
+    while (AMR will dreckige Tassen abgeben?\n(AMR: bCompartment1Unloading)) is (nein)
+    endwhile (ja)
+    :Statuslampe Küche <color:#43A047>grün leuchtend</color>;
+    :Aktor Küche rückwärts starten (annehmen);
+    :Übergabe bestätigen
+    (bCompartment1Loading = TRUE);
+    if (Kiste in Schublade Küche?) then (ja)
+      :Aktor Küche stoppen
+      bCompartment1Loading = FALSE
+      bCompartment1Loaded = TRUE;
+    else (nein)
+      :Aktor Küche stoppen
+      bCompartment1Loading = FALSE
+      Statuslampe Küche <color:#B71C1C>rot</color>
+      Fehler: Annahme Küche;
+      stop
+    endif
+
+    while (AMR fordert saubere Tassen an?\n(AMR: bCompartment2Loading)) is (nein)
+    endwhile (ja)
+    :Aktor Küche vorwärts starten (abgeben);
+    if (AMR hat Kiste übernommen\nund Station Küche leer?) then (ja)
+      :Aktor Küche stoppen
+      bCleanCupsPresent = FALSE
+      Statuslampe Küche <color:#F9A825>gelb leuchtend</color>;
+    else (nein)
+      :Aktor Küche stoppen
+      Statuslampe Küche <color:#B71C1C>rot</color>
+      Fehler: Abgabe Küche;
+      stop
+    endif
+  }
+
+  ' ---------- 3. Annahme saubere Tassen im RZ ----------
+  partition "3. Saubere Tassen im RZ annehmen" {
+    while (Schublade RZ leer?) is (nein)
+      :Schublade belegt melden
+      (bCompartment2Loaded = TRUE)
+      Statuslampe RZ <color:#F9A825>gelb blinkend</color>;
+    endwhile (ja)
+    :Schublade frei melden
+    (bCompartment2Loaded = FALSE)
+    Statuslampe RZ <color:#F9A825>gelb leuchtend</color>;
+
+    while (AMR will saubere Tassen abgeben?\n(AMR: bCompartment2Unloading)) is (nein)
+    endwhile (ja)
+    :Statuslampe RZ <color:#43A047>grün leuchtend</color>;
+    :Aktor RZ rückwärts starten (annehmen);
+    :Übergabe bestätigen
+    (bCompartment2Loading = TRUE);
+    if (Kiste in Schublade RZ?) then (ja)
+      :Aktor RZ stoppen
+      bCompartment2Loading = FALSE
+      bCompartment2Loaded = TRUE;
+    else (nein)
+      :Aktor RZ stoppen
+      bCompartment2Loading = FALSE
+      Statuslampe RZ <color:#B71C1C>rot</color>
+      Fehler: Annahme RZ;
+      stop
+    endif
+  }
+
+repeat while (zurück in Idle)
+
+@enduml

@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_IO" Id="{f5a54153-f0b6-48fb-97e6-2269ebbbc460}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL
+	
+	(*======Eingänge =======*)
+	bButton 	AT %I* :BOOL; //Taster Start
+	bLightBarrier1	AT %I* : BOOL; //Lichtschranke unten
+	bLightBarrier2 AT %I* : BOOL; //Lichtschranke oben 
+	bSwitchStation AT %I* : BOOL; //Endschalter vorne
+	
+	
+	(*======Ausgänge========*)
+	bLampGreen	AT %Q* : BOOL;
+	bLampYellow AT %Q* : BOOL;
+	bLampRed	AT %Q* : BOOL;
+	bValve1	AT %Q* : BOOL;	//Magnetventill unten
+	bValve2 AT %Q* : BOOL;	//Magnetventill oben
+	
+	
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>
