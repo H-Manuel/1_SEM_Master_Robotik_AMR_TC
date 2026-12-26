@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_StateMachine" Id="{a56a26b0-8b7e-49e8-b3db-a37cba39a7b3}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_StateMachine :
+(
+	(* ===== 0. Idle ===== *)
+	Idle             := 0,		// Lampe grün, Ventile zu, warten auf Knopf
+
+	(* ===== 1. Saubere Tassen entnehmen ===== *)
+	RemoveClean      := 100,	// Ventil 2 offen, warten bis Fach 2 leer
+	RemoveCleanWait  := 110,	// 5 min warten, dann Ventil 2 zu
+
+	(* ===== 2. Dreckige Tassen einlegen ===== *)
+	InsertDirty      := 200,	// Ventil 1 offen, warten bis Fach 1 befüllt
+	InsertDirtyWait  := 210,	// 20 s warten, dann Ventil 1 zu
+
+	(* ===== 3. AMR rufen und Kisten tauschen ===== *)
+	CallAMR          := 300,	// AMR rufen, warten bis angedockt
+	WaitGiveDirty    := 310,	// warten bis AMR dreckige Tassen anfordert
+	GiveDirty        := 320,	// Ventil 1 auf, Aktor 1 an, Timeout
+	WaitTakeClean    := 330,	// warten bis AMR saubere Tassen abgeben will
+	TakeClean        := 340,	// Ventil 2 auf, Aktor 2 an, Timeout
+
+	(* ===== Fehler ===== *)
+	Error            := 999		// Aktoren stoppen, Lampe rot, Doppelklick quittiert
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

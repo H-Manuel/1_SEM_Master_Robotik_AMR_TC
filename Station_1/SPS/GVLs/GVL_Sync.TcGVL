@@ -8,7 +8,7 @@ VAR_GLOBAL CONSTANT
 END_VAR
 VAR_GLOBAL
 	(* Pro SPS nur nLocalId auf 1, 2 oder 3 setzen *)
-	nLocalId	: UINT := 1;
+	nLocalId	: UINT := 2;
 
 	(* AMS NetIDs der 3 SPSen (statische ADS-Route ueber Tailscale-IP einrichten) *)
 	aPeerNetId	: ARRAY[1..cMAX_PLCS] OF T_AmsNetId := [

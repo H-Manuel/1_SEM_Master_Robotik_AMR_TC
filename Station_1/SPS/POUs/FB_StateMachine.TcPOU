@@ -1,0 +1,214 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_StateMachine" Id="{d3746d60-a15b-4800-b76f-117996068219}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_StateMachine
+VAR_INPUT
+	(* ===== Bedienung ===== *)
+	bReset     : BOOL;					// Fehler von außen quittieren, z. B. über eine Visualisierung
+	bButton    : BOOL;					// Knopf der Station: kurz = AMR rufen, lang = Fach öffnen, Doppelklick = quittieren
+
+	(* ===== Sensoren ===== *)
+	bBox1      : BOOL;					// Lichtschranke unten: Kiste mit dreckigen Tassen in Fach 1
+	bBox2      : BOOL;					// Lichtschranke oben: Kiste mit sauberen Tassen in Fach 2
+
+	(* ===== Kommunikation ===== *)
+	bAMROnline : BOOL;					// Verbindung zum AMR steht, sonst wird er nicht gerufen
+	stAMR      : ST_SyncedVariables;	// Signale vom AMR, nur lesen
+END_VAR
+VAR_OUTPUT
+	bBusy      : BOOL;					// Auftrag mit dem AMR läuft
+	bError     : BOOL;					// Station ist im Fehlerzustand
+	sErrorText : STRING;				// Ursache des Fehlers im Klartext
+END_VAR
+VAR_IN_OUT
+	stStation  : ST_SyncedVariables;	// eigene Signale, gehen an AMR und Tür
+END_VAR
+VAR
+	(* ===== Einstellwerte (online änderbar) ===== *)
+	tLongPress       : TIME := T#5S;	// ab dieser Dauer gilt ein Druck als lang
+	tDoubleClick     : TIME := T#600MS;	// so schnell muss der zweite Klick folgen
+	tRemoveCleanWait : TIME := T#5M;	// Ventil 2 bleibt nach dem Entnehmen noch so lange offen
+	tInsertDirtyWait : TIME := T#20S;	// Ventil 1 bleibt nach dem Einlegen noch so lange offen
+	tTimeoutTransfer : TIME := T#30S;	// so lange darf eine Übergabe mit dem AMR dauern
+	tBlinkTime       : TIME := T#500MS;	// Lampe: Zeit pro Phase an/aus
+
+	(* ===== Schrittkette ===== *)
+	eState         : E_StateMachine;	// aktueller Schritt
+	tonRemoveClean : TON;				// Wartezeit nach dem Entnehmen der sauberen Tassen
+	tonInsertDirty : TON;				// Wartezeit nach dem Einlegen der dreckigen Tassen
+	tonTransfer    : TON;				// überwacht die Übergaben mit dem AMR
+
+	(* ===== Knopf auswerten ===== *)
+	fbButtonPressed  : R_TRIG;			// erkennt den Moment des Drückens
+	fbButtonReleased : F_TRIG;			// erkennt den Moment des Loslassens
+	tonLong          : TON;				// misst, wie lange der Knopf gedrückt ist
+	tpClick          : TP;				// Zeitfenster nach dem ersten Klick
+	bShortPress      : BOOL;			// Ergebnis: kurzer Druck, 1 Zyklus TRUE
+	bLongPress       : BOOL;			// Ergebnis: langer Druck, 1 Zyklus TRUE
+	bDoubleClick     : BOOL;			// Ergebnis: Doppelklick, 1 Zyklus TRUE
+	bPressUsed       : BOOL;			// Druck ist schon ausgewertet, Loslassen zählt nicht mehr als kurz
+
+	(* ===== Aktoren und Lampe ===== *)
+	fbActor1  : FB_Actor;				// Aktor Fach 1 (unten), gibt dreckige Tassen ab
+	fbActor2  : FB_Actor;				// Aktor Fach 2 (oben), nimmt saubere Tassen an
+	fbLamp    : FB_LampHandler;			// steuert die drei Lampen
+	eLampMode : E_ModeLamp;				// gewünschter Lampenmodus
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[(* ===================== Knopf auswerten ===================== *)
+fbButtonPressed(CLK := bButton);
+fbButtonReleased(CLK := bButton);
+
+bDoubleClick := fbButtonPressed.Q AND tpClick.Q;		// zweiter Druck im Zeitfenster
+tpClick(IN := fbButtonPressed.Q, PT := tDoubleClick);
+
+tonLong(IN := bButton, PT := tLongPress);
+bLongPress := tonLong.Q AND NOT bPressUsed;				// genau einen Zyklus lang TRUE
+IF tonLong.Q THEN
+	bPressUsed := TRUE;
+ELSIF fbButtonPressed.Q THEN
+	bPressUsed := FALSE;								// neuer Druck beginnt
+END_IF
+bShortPress := fbButtonReleased.Q AND NOT bPressUsed;	// erst beim Loslassen
+
+(* ===================== Timer ===================== *)
+tonRemoveClean(IN := eState = E_StateMachine.RemoveCleanWait, PT := tRemoveCleanWait);
+tonInsertDirty(IN := eState = E_StateMachine.InsertDirtyWait, PT := tInsertDirtyWait);
+tonTransfer(IN := eState = E_StateMachine.GiveDirty OR eState = E_StateMachine.TakeClean, PT := tTimeoutTransfer);
+
+(* ===================== Fächer laufend melden ===================== *)
+stStation.bCompartment1Loaded := bBox1;
+stStation.bCompartment2Loaded := bBox2;
+
+CASE eState OF
+
+(* ===================== 0. Idle ===================== *)
+E_StateMachine.Idle:
+	eLampMode := E_ModeLamp.Ready;
+	bBusy := FALSE;
+	GVL_IO.bValve1 := FALSE;
+	GVL_IO.bValve2 := FALSE;
+
+	IF bLongPress AND bBox2 THEN
+		eState := E_StateMachine.RemoveClean;
+	ELSIF bLongPress AND NOT bBox1 THEN
+		eState := E_StateMachine.InsertDirty;
+	ELSIF bShortPress AND bBox1 AND NOT bBox2 AND bAMROnline THEN
+		bBusy := TRUE;
+		eState := E_StateMachine.CallAMR;
+	END_IF
+
+(* ===================== 1. Saubere Tassen entnehmen ===================== *)
+E_StateMachine.RemoveClean:
+	eLampMode := E_ModeLamp.Transfer;
+	GVL_IO.bValve2 := TRUE;								// Ventil oben öffnen
+	IF NOT bBox2 THEN									// Kiste entnommen
+		eState := E_StateMachine.RemoveCleanWait;
+	END_IF
+
+E_StateMachine.RemoveCleanWait:
+	IF tonRemoveClean.Q THEN
+		GVL_IO.bValve2 := FALSE;						// Ventil oben schließen
+		eState := E_StateMachine.Idle;
+	END_IF
+
+(* ===================== 2. Dreckige Tassen einlegen ===================== *)
+E_StateMachine.InsertDirty:
+	eLampMode := E_ModeLamp.Transfer;
+	GVL_IO.bValve1 := TRUE;								// Ventil unten öffnen
+	IF bBox1 THEN										// Kiste erkannt
+		eState := E_StateMachine.InsertDirtyWait;
+	END_IF
+
+E_StateMachine.InsertDirtyWait:
+	IF tonInsertDirty.Q THEN
+		GVL_IO.bValve1 := FALSE;						// Ventil unten schließen
+		eState := E_StateMachine.Idle;
+	END_IF
+
+(* ===================== 3. AMR rufen und Kisten tauschen ===================== *)
+E_StateMachine.CallAMR:
+	eLampMode := E_ModeLamp.Waiting;
+	stStation.bRobotRequested := TRUE;					// AMR rufen
+	IF stAMR.bRobotAtStation THEN						// AMR ist angedockt
+		eState := E_StateMachine.WaitGiveDirty;
+	END_IF
+
+E_StateMachine.WaitGiveDirty:
+	eLampMode := E_ModeLamp.Driving;
+	IF stAMR.bCompartment1Loading THEN					// AMR fordert dreckige Tassen an
+		stStation.bRobotRequested := FALSE;				// Ruf zurücknehmen
+		eState := E_StateMachine.GiveDirty;
+	ELSIF stAMR.nErrorCode <> 0 THEN
+		sErrorText := 'AMR meldet Fehler';
+		eState := E_StateMachine.Error;
+	END_IF
+
+E_StateMachine.GiveDirty:
+	eLampMode := E_ModeLamp.Transfer;
+	GVL_IO.bValve1 := TRUE;								// Ventil unten öffnen
+	fbActor1.MoveForward();
+	IF NOT bBox1 AND stAMR.bCompartment1Loaded THEN		// Kiste ist auf dem AMR
+		fbActor1.Stop();
+		GVL_IO.bValve1 := FALSE;						// Ventil unten schließen
+		eState := E_StateMachine.WaitTakeClean;
+	ELSIF tonTransfer.Q OR stAMR.nErrorCode <> 0 THEN
+		sErrorText := 'Abgabe RZ';
+		eState := E_StateMachine.Error;
+	END_IF
+
+E_StateMachine.WaitTakeClean:
+	eLampMode := E_ModeLamp.Driving;
+	IF stAMR.bCompartment2Unloading THEN				// AMR will saubere Tassen abgeben
+		eState := E_StateMachine.TakeClean;
+	ELSIF stAMR.nErrorCode <> 0 THEN
+		sErrorText := 'AMR meldet Fehler';
+		eState := E_StateMachine.Error;
+	END_IF
+
+E_StateMachine.TakeClean:
+	eLampMode := E_ModeLamp.Transfer;
+	GVL_IO.bValve2 := TRUE;								// Ventil oben öffnen
+	fbActor2.MoveBackward();
+	stStation.bCompartment2Loading := TRUE;				// Übergabe bestätigen
+	IF bBox2 THEN										// Kiste ist im Fach
+		fbActor2.Stop();
+		GVL_IO.bValve2 := FALSE;						// Ventil oben schließen
+		stStation.bCompartment2Loading := FALSE;
+		eState := E_StateMachine.Idle;
+	ELSIF tonTransfer.Q OR stAMR.nErrorCode <> 0 THEN
+		sErrorText := 'Annahme RZ';
+		eState := E_StateMachine.Error;
+	END_IF
+
+(* ===================== Fehler ===================== *)
+E_StateMachine.Error:
+	eLampMode := E_ModeLamp.Error;
+	bError := TRUE;
+	stStation.nErrorCode := 1;
+	fbActor1.Stop();
+	fbActor2.Stop();
+	stStation.bRobotRequested      := FALSE;
+	stStation.bCompartment2Loading := FALSE;
+
+	IF bDoubleClick OR bReset THEN						// quittieren per Doppelklick
+		bPressUsed := TRUE;								// Loslassen zählt nicht als kurzer Druck
+		bError := FALSE;
+		sErrorText := '';
+		stStation.nErrorCode := 0;
+		eState := E_StateMachine.Idle;					// dort schließen die Ventile
+	END_IF
+
+END_CASE
+
+(* ===================== Lampe ===================== *)
+fbLamp(
+	eLampMode  := eLampMode,
+	tBlinkTime := tBlinkTime,
+	bGreen     => GVL_IO.bLampGreen,
+	bYellow    => GVL_IO.bLampYellow,
+	bRed       => GVL_IO.bLampRed);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

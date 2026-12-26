@@ -9,6 +9,10 @@ VAR
 	SPSAMR			:ST_SyncedVariables;
 	SPS2			:ST_SyncedVariables;
 	SPS3			:ST_SyncedVariables;
+	
+	fbStateMachine : FB_StateMachine;	// Schrittkette der Station
+	
+	
 END_VAR]]></Declaration>
     <Implementation>
       <ST><![CDATA[(* ===================================================================
@@ -28,8 +32,16 @@ fbreadvar(stSPS1:= SPSAMR, stSPS2:= SPS2, stSPS3:= SPS3);
 
 
 //Main
-SPSAMR.bOnline:=TRUE;
+SPS2.bOnline:=TRUE;
 //hier sachen machen
+
+fbStateMachine(
+	stStation  := SPS2,							// eigene Signale
+	stAMR      := SPSAMR,						// Signale vom AMR
+	bAMROnline := GVL_Sync.abOnline[1],
+	bButton    := GVL_IO.bButton,
+	bBox1      := GVL_IO.bLightBarrier1,		// unten
+	bBox2      := GVL_IO.bLightBarrier2);		// oben
 
 fbwritevar(stlocalSPS:= SPSAMR);
 ]]></ST>
