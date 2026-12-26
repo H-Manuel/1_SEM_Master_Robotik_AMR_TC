@@ -40,10 +40,15 @@ VAR
 	// ===== Einstellwerte (online änderbar) =====
 	tTimeoutTransfer : TIME := T#30S;	// Timeout für alle Übergaben
 	tBlinkTime       : TIME := T#500MS;	// Lampe: Zeit pro Phase an/aus
+	tDoubleClick     : TIME := T#600MS;	// Zeitfenster für den Doppelklick
 
 	// ===== Timer Übergaben =====
 	tonTransfer : TON;
 	eLastState  : E_StateMachine;	// Schritt im letzten Zyklus
+
+	// ===== Doppelklick =====
+	tpClick      : TP;
+	bDoubleClick : BOOL;
 
 	eState	: E_StateMachine;
 
@@ -60,6 +65,10 @@ END_VAR
     <Implementation>
       <ST><![CDATA[rtButton(CLK := bButton);
 
+// Doppelklick: zweiter Druck, solange das Zeitfenster vom ersten noch läuft
+bDoubleClick := rtButton.Q AND tpClick.Q;
+tpClick(IN := rtButton.Q, PT := tDoubleClick);
+
 // Timer startet bei jedem Schrittwechsel neu, ausgewertet nur bei den Übergaben
 tonTransfer(IN := eState = eLastState, PT := tTimeoutTransfer);
 eLastState := eState;
@@ -75,7 +84,7 @@ CASE eState OF
 E_StateMachine.Idle:
 	eLampModeAMR := E_ModeLamp.Ready;
 	bBusy := FALSE;
-	IF bStationsOnline AND stStations.bDirtyCupsPresent THEN	// Knopf RZ
+	IF bStationsOnline AND stStations.bRobotRequested THEN	// Knopf RZ
 		bBusy := TRUE;
 		bDone := FALSE;
 		eState := E_StateMachine.WaitButtonKitchen;
@@ -95,16 +104,18 @@ E_StateMachine.DriveToStationRZ:
 	END_IF
 
 E_StateMachine.CheckLoadRZ:
-	IF stStations.bDirtyCupsPresent AND NOT bBox1 AND NOT bBox2 THEN
+	IF stStations.bCompartment1Loaded AND NOT bBox1 AND NOT bBox2 THEN
 		eState := E_StateMachine.LoadDirtyRZ;
 	END_IF
 
 E_StateMachine.LoadDirtyRZ:
 	eLampModeAMR := E_ModeLamp.Transfer;
+	GVL_IO.bValve1 := TRUE;										// Ventil unten öffnen
 	fbActor1.MoveBackward();
 	stAMR.bCompartment1Loading := TRUE;							// Übergabe anfordern
-	IF bBox1 THEN
+	IF bBox1 THEN												// Lichtschranke AMR: Kiste ist drin
 		fbActor1.Stop();
+		GVL_IO.bValve1 := FALSE;								// Ventil unten schließen
 		stAMR.bCompartment1Loading := FALSE;					// Station stoppt
 		eState := E_StateMachine.DriveToDoorRZSide;
 	ELSIF tonTransfer.Q THEN
@@ -158,9 +169,11 @@ E_StateMachine.RequestUnloadKitchen:
 	END_IF
 
 E_StateMachine.UnloadDirtyKitchen:
+	GVL_IO.bValve1 := TRUE;										// Ventil unten öffnen
 	fbActor1.MoveForward();
-	IF NOT bBox1 AND stStations.bCompartment1Loaded THEN
+	IF NOT bBox1 AND stStations.bCompartment1Loaded THEN		// Lichtschranke Station: Kiste ist da
 		fbActor1.Stop();
+		GVL_IO.bValve1 := FALSE;								// Ventil unten schließen
 		stAMR.bCompartment1Unloading := FALSE;
 		eState := E_StateMachine.LoadCleanKitchen;
 	ELSIF tonTransfer.Q THEN
@@ -169,10 +182,12 @@ E_StateMachine.UnloadDirtyKitchen:
 	END_IF
 
 E_StateMachine.LoadCleanKitchen:
+	GVL_IO.bValve2 := TRUE;										// Ventil oben öffnen
 	fbActor2.MoveBackward();
 	stAMR.bCompartment2Loading := TRUE;
-	IF bBox2 THEN
+	IF bBox2 THEN												// Lichtschranke AMR: Kiste ist drin
 		fbActor2.Stop();
+		GVL_IO.bValve2 := FALSE;								// Ventil oben schließen
 		stAMR.bCompartment2Loading := FALSE;
 		eState := E_StateMachine.DriveToDoorKitchenSide;
 	ELSIF tonTransfer.Q THEN
@@ -226,9 +241,11 @@ E_StateMachine.RequestUnloadRZ:
 	END_IF
 
 E_StateMachine.UnloadCleanRZ:
+	GVL_IO.bValve2 := TRUE;										// Ventil oben öffnen
 	fbActor2.MoveForward();
-	IF NOT bBox2 AND stStations.bCompartment2Loaded THEN
+	IF NOT bBox2 AND stStations.bCompartment2Loaded THEN		// Lichtschranke Station: Kiste ist da
 		fbActor2.Stop();
+		GVL_IO.bValve2 := FALSE;								// Ventil oben schließen
 		stAMR.bCompartment2Unloading := FALSE;
 		eState := E_StateMachine.DriveToPark;
 	ELSIF tonTransfer.Q THEN
@@ -258,7 +275,9 @@ E_StateMachine.Error:
 
 	bError := TRUE;
 	stAMR.nErrorCode := 1;
-	IF rtButton.Q OR bReset THEN								// quittieren
+	IF bDoubleClick OR bReset THEN								// quittieren per Doppelklick
+		GVL_IO.bValve1 := FALSE;								// Ventile erst jetzt schließen
+		GVL_IO.bValve2 := FALSE;
 		bError := FALSE;
 		sErrorText := '';
 		stAMR.nErrorCode := 0;

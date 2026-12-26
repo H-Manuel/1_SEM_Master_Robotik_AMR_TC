@@ -1,0 +1,144 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0200">
+  <fileHeader companyName="Beckhoff Automation GmbH" productName="TwinCAT PLC Control" productVersion="3.5.21.61" creationDateTime="2026-12-26T00:21:59.269559" />
+  <contentHeader name="SPS" modificationDateTime="2026-12-26T00:21:59.269559">
+    <coordinateInfo>
+      <fbd>
+        <scaling x="1" y="1" />
+      </fbd>
+      <ld>
+        <scaling x="1" y="1" />
+      </ld>
+      <sfc>
+        <scaling x="1" y="1" />
+      </sfc>
+    </coordinateInfo>
+    <addData>
+      <data name="http://www.3s-software.com/plcopenxml/projectinformation" handleUnknown="implementation">
+        <ProjectInformation />
+      </data>
+    </addData>
+  </contentHeader>
+  <types>
+    <dataTypes />
+    <pous />
+  </types>
+  <instances>
+    <configurations />
+  </instances>
+  <addData>
+    <data name="http://www.3s-software.com/plcopenxml/globalvars" handleUnknown="implementation">
+      <globalVars name="GVL_IO">
+        <variable name="bButton" address="%I*">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">Taster Start</xhtml>
+          </documentation>
+        </variable>
+        <variable name="bLightBarrier1" address="%I*">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">Lichtschranke unten</xhtml>
+          </documentation>
+        </variable>
+        <variable name="bLightBarrier2" address="%I*">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">Lichtschranke oben </xhtml>
+          </documentation>
+        </variable>
+        <variable name="bSwitchStation" address="%I*">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">Endschalter vorne</xhtml>
+          </documentation>
+        </variable>
+        <variable name="bLampGreen" address="%Q*">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">======Ausgänge========</xhtml>
+          </documentation>
+        </variable>
+        <variable name="bLampYellow" address="%Q*">
+          <type>
+            <BOOL />
+          </type>
+        </variable>
+        <variable name="bLampRed" address="%Q*">
+          <type>
+            <BOOL />
+          </type>
+        </variable>
+        <variable name="bValve1" address="%Q*">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">Magnetventill unten</xhtml>
+          </documentation>
+        </variable>
+        <variable name="bValve2" address="%Q*">
+          <type>
+            <BOOL />
+          </type>
+          <documentation>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">Magnetventill oben</xhtml>
+          </documentation>
+        </variable>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/buildproperties" handleUnknown="implementation">
+            <BuildProperties>
+              <LinkAlways>true</LinkAlways>
+            </BuildProperties>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+            <InterfaceAsPlainText>
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">{attribute 'qualified_only'}
+VAR_GLOBAL
+	
+	(*======Eingänge =======*)
+	bButton 	AT %I* :BOOL; //Taster Start
+	bLightBarrier1	AT %I* : BOOL; //Lichtschranke unten
+	bLightBarrier2 AT %I* : BOOL; //Lichtschranke oben 
+	bSwitchStation AT %I* : BOOL; //Endschalter vorne
+	
+	
+	(*======Ausgänge========*)
+	bLampGreen	AT %Q* : BOOL;
+	bLampYellow AT %Q* : BOOL;
+	bLampRed	AT %Q* : BOOL;
+	bValve1	AT %Q* : BOOL;	//Magnetventill unten
+	bValve2 AT %Q* : BOOL;	//Magnetventill oben
+	
+	
+END_VAR</xhtml>
+            </InterfaceAsPlainText>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>f5a54153-f0b6-48fb-97e6-2269ebbbc460</ObjectId>
+          </data>
+        </addData>
+      </globalVars>
+    </data>
+    <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
+      <ProjectStructure>
+        <Object Name="GVL_IO" ObjectId="f5a54153-f0b6-48fb-97e6-2269ebbbc460" />
+      </ProjectStructure>
+    </data>
+  </addData>
+</project>

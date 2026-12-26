@@ -1,0 +1,350 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<project xmlns="http://www.plcopen.org/xml/tc6_0200">
+  <fileHeader companyName="Beckhoff Automation GmbH" productName="TwinCAT PLC Control" productVersion="3.5.21.61" creationDateTime="2026-12-26T00:20:52.3592326" />
+  <contentHeader name="SPS" modificationDateTime="2026-12-26T00:20:52.3652814">
+    <coordinateInfo>
+      <fbd>
+        <scaling x="1" y="1" />
+      </fbd>
+      <ld>
+        <scaling x="1" y="1" />
+      </ld>
+      <sfc>
+        <scaling x="1" y="1" />
+      </sfc>
+    </coordinateInfo>
+    <addData>
+      <data name="http://www.3s-software.com/plcopenxml/projectinformation" handleUnknown="implementation">
+        <ProjectInformation />
+      </data>
+    </addData>
+  </contentHeader>
+  <types>
+    <dataTypes>
+      <dataType name="E_ModeLamp">
+        <baseType>
+          <enum>
+            <values>
+              <value name="Off" value="0" />
+              <value name="Ready" value="1" />
+              <value name="Waiting" value="2" />
+              <value name="Driving" value="3" />
+              <value name="Transfer" value="4" />
+              <value name="WaitingForButton" value="5" />
+              <value name="Error" value="9" />
+            </values>
+          </enum>
+        </baseType>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/enumvaluedocumentation" handleUnknown="implementation">
+            <EnumValueDocumentation>
+              <EnumValue>
+                <Name>Ready</Name>
+                <Documentation>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">green light</xhtml>
+                </Documentation>
+              </EnumValue>
+              <EnumValue>
+                <Name>Waiting</Name>
+                <Documentation>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">yellow blinking</xhtml>
+                </Documentation>
+              </EnumValue>
+              <EnumValue>
+                <Name>Driving</Name>
+                <Documentation>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">yellow light</xhtml>
+                </Documentation>
+              </EnumValue>
+              <EnumValue>
+                <Name>Transfer</Name>
+                <Documentation>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">green blinking</xhtml>
+                </Documentation>
+              </EnumValue>
+              <EnumValue>
+                <Name>WaitingForButton</Name>
+                <Documentation>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">yellow and red light</xhtml>
+                </Documentation>
+              </EnumValue>
+              <EnumValue>
+                <Name>Error</Name>
+                <Documentation>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">red light</xhtml>
+                </Documentation>
+              </EnumValue>
+            </EnumValueDocumentation>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/attributes" handleUnknown="implementation">
+            <Attributes>
+              <Attribute Name="qualified_only" Value="" />
+              <Attribute Name="strict" Value="" />
+              <Attribute Name="to_string" Value="" />
+            </Attributes>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+            <InterfaceAsPlainText>
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_ModeLamp :
+(
+	Off := 0,
+	Ready := 1,				//green light
+	Waiting := 2,			//yellow blinking
+	Driving := 3,		   //yellow light
+	Transfer := 4, 		   //green blinking
+	WaitingForButton := 5, //yellow and red light
+	
+	Error := 9			//red light
+);
+END_TYPE
+</xhtml>
+            </InterfaceAsPlainText>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>10909ba0-327d-429b-ae90-368ffd2f6b2a</ObjectId>
+          </data>
+        </addData>
+      </dataType>
+    </dataTypes>
+    <pous>
+      <pou name="FB_LampHandler" pouType="functionBlock">
+        <interface>
+          <inputVars>
+            <variable name="eLampMode">
+              <type>
+                <derived name="E_ModeLamp" />
+              </type>
+            </variable>
+            <variable name="tBlinkTime">
+              <type>
+                <TIME />
+              </type>
+              <initialValue>
+                <simpleValue value="TIME#500ms" />
+              </initialValue>
+              <documentation>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml"> Zeit pro Phase an/aus </xhtml>
+              </documentation>
+            </variable>
+            <addData>
+              <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+                <InterfaceAsPlainText>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_LampHandler
+VAR_INPUT
+	eLampMode		: E_ModeLamp;
+	tBlinkTime	: TIME := T#500MS;	(* Zeit pro Phase an/aus *)
+END_VAR
+VAR_OUTPUT
+	bGreen		: BOOL;
+	bYellow		: BOOL;
+	bRed		: BOOL;
+END_VAR
+VAR
+	tonBlink	: TON;
+	bBlinkState	: BOOL;
+	bBlink		: BOOL;
+END_VAR</xhtml>
+                </InterfaceAsPlainText>
+              </data>
+            </addData>
+          </inputVars>
+          <outputVars>
+            <variable name="bGreen">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="bYellow">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="bRed">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <addData>
+              <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+                <InterfaceAsPlainText>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_LampHandler
+VAR_INPUT
+	eLampMode		: E_ModeLamp;
+	tBlinkTime	: TIME := T#500MS;	(* Zeit pro Phase an/aus *)
+END_VAR
+VAR_OUTPUT
+	bGreen		: BOOL;
+	bYellow		: BOOL;
+	bRed		: BOOL;
+END_VAR
+VAR
+	tonBlink	: TON;
+	bBlinkState	: BOOL;
+	bBlink		: BOOL;
+END_VAR</xhtml>
+                </InterfaceAsPlainText>
+              </data>
+            </addData>
+          </outputVars>
+          <localVars>
+            <variable name="tonBlink">
+              <type>
+                <derived name="TON" />
+              </type>
+            </variable>
+            <variable name="bBlinkState">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <variable name="bBlink">
+              <type>
+                <BOOL />
+              </type>
+            </variable>
+            <addData>
+              <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+                <InterfaceAsPlainText>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_LampHandler
+VAR_INPUT
+	eLampMode		: E_ModeLamp;
+	tBlinkTime	: TIME := T#500MS;	(* Zeit pro Phase an/aus *)
+END_VAR
+VAR_OUTPUT
+	bGreen		: BOOL;
+	bYellow		: BOOL;
+	bRed		: BOOL;
+END_VAR
+VAR
+	tonBlink	: TON;
+	bBlinkState	: BOOL;
+	bBlink		: BOOL;
+END_VAR</xhtml>
+                </InterfaceAsPlainText>
+              </data>
+            </addData>
+          </localVars>
+        </interface>
+        <body>
+          <ST>
+            <xhtml xmlns="http://www.w3.org/1999/xhtml">bBlink := Blinking();
+
+CASE eLampMode OF
+	
+
+	E_ModeLamp.Off:
+		bGreen 	:= FALSE;
+		bYellow := FALSE;
+		bRed 	:= FALSE;
+		
+	E_ModeLamp.Ready:			
+	//green light
+		bGreen 	:= TRUE;
+		bYellow := FALSE;
+		bRed 	:= FALSE;
+		
+	E_ModeLamp.Waiting:		
+	//yellow blinking
+		bGreen 	:= FALSE;
+		bYellow := bBlink;
+		bRed 	:= FALSE;
+		
+	E_ModeLamp.Driving:	   
+	//yellow light
+		bGreen 	:= FALSE;
+		bYellow := TRUE;
+		bRed 	:= FALSE;
+		
+	E_ModeLamp.Transfer: 		   
+	//green blinking
+		bGreen	:= bBlink;
+		bYellow := FALSE;
+		bRed 	:= FALSE;
+		
+	E_ModeLamp.WaitingForButton: 
+	//yellow and red light
+		bGreen 	:= FALSE;
+		bYellow := TRUE;
+		bRed 	:= TRUE;
+	
+	E_ModeLamp.Error:		
+	//red light
+		bGreen 	:= FALSE;
+		bYellow := FALSE;
+		bRed 	:= TRUE;
+
+END_CASE</xhtml>
+          </ST>
+        </body>
+        <addData>
+          <data name="http://www.3s-software.com/plcopenxml/method" handleUnknown="implementation">
+            <Method name="Blinking" ObjectId="ff33a843-810a-432b-a469-8d8d1bc7163d">
+              <interface>
+                <returnType>
+                  <BOOL />
+                </returnType>
+              </interface>
+              <body>
+                <ST>
+                  <xhtml xmlns="http://www.w3.org/1999/xhtml">
+
+tonBlink(IN := TRUE, PT := tBlinkTime);
+IF tonBlink.Q THEN
+	bBlinkState := NOT bBlinkState;
+	tonBlink(IN := FALSE);			(* Timer neu starten *)
+END_IF
+Blinking := bBlinkState;</xhtml>
+                </ST>
+              </body>
+              <InterfaceAsPlainText>
+                <xhtml xmlns="http://www.w3.org/1999/xhtml">METHOD Blinking : BOOL
+VAR_INPUT
+END_VAR
+</xhtml>
+              </InterfaceAsPlainText>
+              <addData />
+            </Method>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/interfaceasplaintext" handleUnknown="implementation">
+            <InterfaceAsPlainText>
+              <xhtml xmlns="http://www.w3.org/1999/xhtml">FUNCTION_BLOCK FB_LampHandler
+VAR_INPUT
+	eLampMode		: E_ModeLamp;
+	tBlinkTime	: TIME := T#500MS;	(* Zeit pro Phase an/aus *)
+END_VAR
+VAR_OUTPUT
+	bGreen		: BOOL;
+	bYellow		: BOOL;
+	bRed		: BOOL;
+END_VAR
+VAR
+	tonBlink	: TON;
+	bBlinkState	: BOOL;
+	bBlink		: BOOL;
+END_VAR</xhtml>
+            </InterfaceAsPlainText>
+          </data>
+          <data name="http://www.3s-software.com/plcopenxml/objectid" handleUnknown="discard">
+            <ObjectId>443c0258-0d86-4d3e-a232-dabb18443699</ObjectId>
+          </data>
+        </addData>
+      </pou>
+    </pous>
+  </types>
+  <instances>
+    <configurations />
+  </instances>
+  <addData>
+    <data name="http://www.3s-software.com/plcopenxml/projectstructure" handleUnknown="discard">
+      <ProjectStructure>
+        <Object Name="FB_LampHandler" ObjectId="443c0258-0d86-4d3e-a232-dabb18443699">
+          <Object Name="Blinking" ObjectId="ff33a843-810a-432b-a469-8d8d1bc7163d" />
+        </Object>
+        <Object Name="E_ModeLamp" ObjectId="10909ba0-327d-429b-ae90-368ffd2f6b2a" />
+      </ProjectStructure>
+    </data>
+  </addData>
+</project>
