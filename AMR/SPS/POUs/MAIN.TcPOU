@@ -17,6 +17,7 @@ VAR
 	bBox2: BOOL;
 	bBox1: BOOL;
 	fbStateMachine : FB_StateMachine;
+	fbStateMachineMWE : FB_StateMachine_MinimalWorkingExample;
 END_VAR]]></Declaration>
     <Implementation>
       <ST><![CDATA[(* ===================================================================
@@ -39,6 +40,7 @@ fbreadvar(stSPS1:= SPSAMR, stSPS2:= SPS2, stSPS3:= SPS3);
 SPSAMR.bOnline:=TRUE;
 //hier sachen machen
 
+(* Volle Statemachine vorerst deaktiviert - es darf nur eine laufen
 fbStateMachine(                                                // 2. Logik
 	stAMR           := SPSAMR,
 	stStations      := SPS2,
@@ -50,6 +52,17 @@ fbStateMachine(                                                // 2. Logik
 	bBox1           := GVL_IO.bLightBarrier1,
 	bBox2           := GVL_IO.bLightBarrier2)
 ;
+*)
+
+fbStateMachineMWE(                                             // 2. Logik (Minimal Working Example)
+	stAMR           := SPSAMR,
+	stStations      := SPS2,
+	stDoor          := SPS3,
+	bStationsOnline := GVL_Sync.abOnline[2],
+	bDoorOnline     := GVL_Sync.abOnline[3],
+	bDocked         := GVL_IO.bSwitchStation,
+	bButton         := GVL_IO.bButton,
+	bBox1           := GVL_IO.bLightBarrier1);
 
 
 
