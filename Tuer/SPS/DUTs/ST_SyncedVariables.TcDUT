@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SyncedVariables" Id="{64250e03-29d9-4620-b8b8-7de2e8c086b0}">
+    <Declaration><![CDATA[TYPE ST_SyncedVariables :
+STRUCT
+    bOnline                 : BOOL; // System is online and connected
+    bReady                  : BOOL; // System is ready for operation
+    bRobotAtStation         : BOOL; // Robot is currently at the station
+    bRobotRequested         : BOOL; // Robot has been requested from this station
+    bDirtyCupsPresent       : BOOL; // Dirty cups are available
+    bCleanCupsPresent       : BOOL; // Clean cups are available
+    bCompartment1Loading    : BOOL; // Compartment 1 loading active/requested
+    bCompartment1Unloading  : BOOL; // Compartment 1 unloading active/requested
+    bCompartment2Loading    : BOOL; // Compartment 2 loading active/requested
+    bCompartment2Unloading  : BOOL; // Compartment 2 unloading active/requested
+    bCompartment1Loaded     : BOOL; // Compartment 1 loaded -> ready for pickup
+    bCompartment2Loaded     : BOOL; // Compartment 2 loaded -> ready for pickup
+    
+    // Process States (e.g., 0 = Standby, 1 = Motor started, crate still in sensor, 2 = Motor started, crate cleared light barrier)
+    nComp1LoadingState      : INT;  // Current loading state of compartment 1
+    nComp1UnloadingState    : INT;  // Current unloading state of compartment 1
+    nComp2LoadingState      : INT;  // Current loading state of compartment 2
+    nComp2UnloadingState    : INT;  // Current unloading state of compartment 2
+    
+    // Diagnostics
+    nErrorCode              : INT;  // Active error code (0 = No error)
+	
+	nHeartBeat				: UDINT;
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>
